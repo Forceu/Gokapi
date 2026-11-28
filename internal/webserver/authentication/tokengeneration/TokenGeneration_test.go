@@ -51,6 +51,12 @@ func TestGenerate(t *testing.T) {
 		test.IsEqualString(t, err.Error(), "user does not have permission to generate a token with PERM_MANAGE_LOGS")
 	})
 
+	t.Run("Fail on missing PERM_MANAGE_FILE_REQUESTS", func(t *testing.T) {
+		_, _, err := Generate(testUser, models.ApiPermManageFileRequests)
+		test.IsEqualBool(t, err != nil, true)
+		test.IsEqualString(t, err.Error(), "user does not have permission to generate a token with PERM_MANAGE_FILE_REQUESTS")
+	})
+
 	t.Run("Success with elevated permissions", func(t *testing.T) {
 		// Grant user the necessary permission
 		privilegedUser := testUser

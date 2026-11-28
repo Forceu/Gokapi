@@ -120,6 +120,7 @@ func Start() {
 	mux.HandleFunc("/login", showLogin)
 	mux.HandleFunc("/logs", requireLogin(showLogs, true, false))
 	mux.HandleFunc("/logout", doLogout)
+	mux.HandleFunc("/logout_auto", doLogoutAuto)
 	mux.HandleFunc("/publicUpload", showPublicUpload)
 	mux.HandleFunc("/uploadChunk", requireLogin(uploadChunk, false, false))
 	mux.HandleFunc("/uploadStatus", requireLogin(sse.GetStatusSSE, false, false))
@@ -135,6 +136,7 @@ func Start() {
 		oauth.Init(configuration.Get().ServerUrl, configuration.Get().Authentication)
 		mux.HandleFunc("/oauth-login", oauth.HandlerLogin)
 		mux.HandleFunc("/oauth-callback", oauth.HandlerCallback)
+		mux.HandleFunc("/oauth-logout", oauth.HandlerLogout)
 	}
 
 	fmt.Println("Binding webserver to " + configuration.Get().Port)
@@ -281,6 +283,15 @@ func serveE2EWasm(w http.ResponseWriter, r *http.Request) {
 // Handling of /logout
 func doLogout(w http.ResponseWriter, r *http.Request) {
 	authentication.Logout(w, r)
+}
+
+// Handling of /logout_auto
+// Displayed when another tab logs out
+func doLogoutAuto(w http.ResponseWriter, r *http.Request) {
+	err := templateFolder.ExecuteTemplate(w, "logout", genericView{RedirectUrl: configuration.Get().RedirectUrl,
+		PublicName:    configuration.Get().PublicName,
+		CustomContent: customStaticInfo})
+	helper.CheckIgnoreTimeout(err)
 }
 
 // Handling of /index and redirecting to globalConfig.RedirectUrl

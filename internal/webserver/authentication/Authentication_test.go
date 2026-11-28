@@ -392,7 +392,7 @@ func TestLogout(t *testing.T) {
 	test.IsEqualBool(t, ok, false)
 	_, ok = sessionmanager.IsValidSession(w, r, false, 0)
 	test.IsEqualBool(t, ok, false)
-	test.ResponseIsRedirect(t, w, "login?consent=true", false)
+	test.ResponseIsRedirect(t, w, "oauth-logout", false)
 }
 
 type testInfo struct {

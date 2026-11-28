@@ -608,7 +608,7 @@ function registerChangeHandler() {
                 } else if (event.data.type === "shutdown") {
                     // Another tab logged out — the session is gone for everyone.
                     setTimeout(function() {  
-                   	 window.location.href = "./login";
+                   	 window.location.href = "./logout_auto";
 		     }, 1000);
                 } else if (event.data.type === "fileAdded") {
                     // Another tab finished an upload or restored a file — add the

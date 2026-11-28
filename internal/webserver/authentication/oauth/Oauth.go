@@ -4,6 +4,8 @@ import (
 	"context"
 	"log"
 	"net/http"
+	"net/url"
+	"strings"
 	"time"
 
 	"github.com/coreos/go-oidc/v3/oidc"
@@ -18,8 +20,9 @@ import (
 var config oauth2.Config
 var ctx context.Context
 var provider *oidc.Provider
+var logoutEndpoint string
 
-const cookieOauthVerifier = "gokapi_oauth_verifier"
+const cookiePrefixOauth = "gokapi_oauth_"
 
 // Init starts the oauth connection
 func Init(baseUrl string, credentials models.AuthenticationConfig) {
@@ -30,12 +33,12 @@ func Init(baseUrl string, credentials models.AuthenticationConfig) {
 		log.Fatal(err)
 	}
 
+	logoutEndpoint = parseLogoutEndpoint(provider)
 	systemConfig := configuration.Get()
 	scopes := []string{oidc.ScopeOpenID, "profile", "email"}
 	if systemConfig.Authentication.OAuthGroupScope != "" {
 		scopes = append(scopes, systemConfig.Authentication.OAuthGroupScope)
 	}
-
 	config = oauth2.Config{
 		ClientID:     credentials.OAuthClientId,
 		ClientSecret: credentials.OAuthClientSecret,
@@ -64,8 +67,7 @@ func HandlerLogin(w http.ResponseWriter, r *http.Request) {
 func initLogin(w http.ResponseWriter, r *http.Request, screenType int) {
 	state := helper.GenerateRandomString(32)
 	verifier := oauth2.GenerateVerifier()
-	setCallbackCookie(w, authentication.CookieOauth, state)
-	setCallbackCookie(w, cookieOauthVerifier, verifier)
+	setCallbackCookie(w, getFlowCookieName(state), verifier)
 	var prompt string
 	switch screenType {
 	case promptSilent:
@@ -95,21 +97,20 @@ func isLoginRequired(r *http.Request) bool {
 
 // HandlerCallback is a handler for processing the oauth callback
 func HandlerCallback(w http.ResponseWriter, r *http.Request) {
-	state, err := r.Cookie(authentication.CookieOauth)
-	if err != nil {
-		errorHandling.RedirectToOAuthErrorPage(w, r, "Parameter state was not provided", err)
+	state := r.URL.Query().Get("state")
+	if state == "" {
+		errorHandling.RedirectToOAuthErrorPage(w, r, "Parameter state was not provided", nil)
 		return
 	}
-	if r.URL.Query().Get("state") != state.Value {
-		errorHandling.RedirectToOAuthErrorPage(w, r, "Parameter state did not match", err)
+	cookieName := getFlowCookieName(state)
+	flowCookie, err := r.Cookie(cookieName)
+	if err != nil || flowCookie.Value == "" {
+		errorHandling.RedirectToOAuthErrorPage(w, r, "No matching login attempt found, please try again", err)
 		return
 	}
-
-	verifier, err := r.Cookie(cookieOauthVerifier)
-	if err != nil || verifier.Value == "" {
-		errorHandling.RedirectToOAuthErrorPage(w, r, "PKCE verifier was not provided", err)
-		return
-	}
+	// Every attempt has its own cookie and it is single-use
+	clearCallbackCookie(w, cookieName)
+	verifier := flowCookie.Value
 
 	if isConsentRequired(r) {
 		initLogin(w, r, promptConsent)
@@ -119,10 +120,7 @@ func HandlerCallback(w http.ResponseWriter, r *http.Request) {
 		initLogin(w, r, promptSelectAccount)
 		return
 	}
-	// State and verifier are single-use
-	clearCallbackCookie(w, authentication.CookieOauth)
-	clearCallbackCookie(w, cookieOauthVerifier)
-	oauth2Token, err := config.Exchange(ctx, r.URL.Query().Get("code"), oauth2.VerifierOption(verifier.Value))
+	oauth2Token, err := config.Exchange(ctx, r.URL.Query().Get("code"), oauth2.VerifierOption(verifier))
 	if err != nil {
 		errorHandling.RedirectToOAuthErrorPage(w, r, "Failed to exchange token", err)
 		return
@@ -168,4 +166,59 @@ func clearCallbackCookie(w http.ResponseWriter, name string) {
 		HttpOnly: true,
 		SameSite: http.SameSiteLaxMode,
 	})
+}
+
+// parseLogoutEndpoint parses the endpoint for ending the session from the provider claims.
+func parseLogoutEndpoint(oidcProvider *oidc.Provider) string {
+	if oidcProvider == nil {
+		return ""
+	}
+	var claims struct {
+		EndSessionEndpoint string `json:"end_session_endpoint"`
+	}
+	err := oidcProvider.Claims(&claims)
+	if err != nil {
+		return ""
+	}
+	u, err := url.Parse(claims.EndSessionEndpoint)
+	if err != nil || u.Host == "" || (u.Scheme != "https" && u.Scheme != "http") {
+		return ""
+	}
+	return claims.EndSessionEndpoint
+}
+
+// buildLogoutUrl creates the RP-initiated logout URL. Without an id_token_hint, the
+// provider identifies the client by client_id
+func buildLogoutUrl(endpoint, clientId, postLogoutRedirect string) (string, error) {
+	u, err := url.Parse(endpoint)
+	if err != nil {
+		return "", err
+	}
+	q := u.Query()
+	q.Set("client_id", clientId)
+	q.Set("post_logout_redirect_uri", postLogoutRedirect)
+	u.RawQuery = q.Encode()
+	return u.String(), nil
+}
+
+// HandlerLogout ends the session at the identity provider. The Gokapi session has
+// already been removed by authentication.Logout. If the provider has no
+// end_session_endpoint, the user is sent to the login page instead
+func HandlerLogout(w http.ResponseWriter, r *http.Request) {
+	if logoutEndpoint == "" {
+		helper.RedirectRelative(w, "login?consent=true")
+		return
+	}
+	logoutUrl, err := buildLogoutUrl(logoutEndpoint, config.ClientID, configuration.Get().ServerUrl+"login")
+	if err != nil {
+		helper.RedirectRelative(w, "login?consent=true")
+		return
+	}
+	http.Redirect(w, r, logoutUrl, http.StatusFound)
+}
+
+// getFlowCookieName returns the name of the cookie that belongs to one login attempt.
+// The state is hashed so the name is always a valid cookie name
+func getFlowCookieName(state string) string {
+	return cookiePrefixOauth + strings.TrimRight(helper.Sha256Sum(state), "=")
 }

@@ -39,26 +39,69 @@
 			
 			
 
-			    .oauthscopecontainer {
-			      margin: 0 auto;
-			    }
-
-			    .oauthscopes {
+			.oauth-restrict {
+				margin-top: 12px;
+				padding: 10px 16px 4px;
+				border: 1px solid #dee2e6;
+				border-radius: 6px;
+				background: #f8f9fa;
+			}
+			.oauth-restrict-title {
+				margin-bottom: 10px;
+				font-size: 12px;
+				font-weight: 600;
+				letter-spacing: 0.5px;
+				text-transform: uppercase;
+				color: #6c757d;
+			}
+			.oauthscopes {
 				display: flex;
-				flex-wrap: wrap;
-				align-items: center; /* Align items vertically in the center */
-				margin-bottom: 5px;
-			    }
+				align-items: center;
+				gap: 8px;
+				padding-bottom: 10px;
+				margin-bottom: 6px;
+				border-bottom: 1px solid #dee2e6;
+			}
+			.oauthscopes .form-control {
+				flex: 1 1 0;
+				min-width: 0;
+				width: auto;
+			}
+			.oauth-restrict label.oauth-option, .oauth-restrict label.checkboxLabel {
+				display: flex;
+				align-items: center;
+				gap: 8px;
+				margin: 0;
+				font-weight: normal;
+				cursor: pointer;
+			}
+			.oauth-restrict label.oauth-option {
+				padding: 5px 0;
+			}
+			.oauth-restrict input[type=checkbox] {
+				margin: 0;
+				cursor: pointer;
+			}
+			.oauth-restrict label.checkboxLabel {
+				font-weight: 600;
+				min-width: 70px;
+			}
 
-			    #oauth_restrict_users, #oauth_restrict_groups {
-			      margin-right: 10px;
-			    }
-
-			    #label_ousers, #label_ogroups {
-			      margin-right: 10px;
-			    }
-			    
-
+			.oauth-inline {
+				display: flex;
+				align-items: center;
+				gap: 10px;
+				margin-top: 12px;
+			}
+			.oauth-inline label {
+				flex: 0 0 140px;
+				margin: 0;
+			}
+			.oauth-inline .form-control {
+				flex: 1 1 0;
+				min-width: 0;
+				width: auto;
+			}
 		</style>
 		<!-- HTML5 Shim and Respond.js IE8 support of HTML5 elements and media queries -->
 		<!-- WARNING: Respond.js doesn't work if you view the page via file:// -->
@@ -314,36 +357,44 @@
 						</select>
 							</div>
 							<div class="col-sm-8" style="width:90%">
-							<br>Restrict to:
-								  <div class="oauthscopecontainer">
-								    <div class="oauthscopes">
-								      <input type="hidden" name="oauth_restrict_groups.unchecked" value="false">
-								      <input type="checkbox" id="oauth_restrict_groups" name="oauth_restrict_groups" onchange="handleOauthCheckboxChange(this)"  value="true">
-								      <label id="label_ogroups" for="oauth_restrict_groups" class="checkboxLabel">Groups</label>
-								      <input type="text" id="oauth_scope_groups" name="oauth_scope_groups" class="input-field" placeholder="Scope identifier" data-min="1" data-validate="validateMinLength" disabled>&nbsp;
-								      <input type="text" id="oauth_allowed_groups" name="oauth_allowed_groups" class="input-field" placeholder="Authorised groups" data-min="1" data-validate="validateMinLength" disabled>
-								    </div>
-								    
-								     <div><br>
-								         <input type="hidden" name="oauth_only_registered_users.unchecked" value="false">
-								         <input  id="oauth_only_registered_users" name="oauth_only_registered_users" type="checkbox" value="true">
-								         <span>&nbsp;Only allow already existing users to log in</span>
-								     </div>
-								  <div>
-								         <input type="hidden" name="oauth_only_verified_users.unchecked" value="false">
-								         <input  id="oauth_only_verified_users" name="oauth_only_verified_users" type="checkbox" checked value="true">
-								         <span>&nbsp;Require provider verification for email addresses</span>
-								  </div>
-								  </div>
-							</div> 
-							<div class="col-sm-8" style="width:90%">
-							 <label for="oauth_redir"><br>Redirection URL:</label>
+								<div class="oauth-restrict">
+									<div class="oauth-restrict-title">Restrict to</div>
+									<div class="oauthscopes">
+										<input type="hidden" name="oauth_restrict_groups.unchecked" value="false">
+										<input type="checkbox" id="oauth_restrict_groups" name="oauth_restrict_groups" onchange="handleOauthCheckboxChange(this)" value="true">
+										<label id="label_ogroups" for="oauth_restrict_groups" class="checkboxLabel">Groups</label>
+										<input type="text" id="oauth_scope_groups" name="oauth_scope_groups" class="form-control input-field" placeholder="Scope identifier" data-min="1" data-validate="validateMinLength" disabled>
+										<input type="text" id="oauth_allowed_groups" name="oauth_allowed_groups" class="form-control input-field" placeholder="Authorised groups" data-min="1" data-validate="validateMinLength" disabled>
+									</div>
+									<label class="oauth-option">
+										<input type="hidden" name="oauth_only_registered_users.unchecked" value="false">
+										<input id="oauth_only_registered_users" name="oauth_only_registered_users" type="checkbox" value="true">
+										<span>Only allow already existing users to log in</span>
+									</label>
+									<label class="oauth-option">
+										<input type="hidden" name="oauth_only_verified_users.unchecked" value="false">
+										<input id="oauth_only_verified_users" name="oauth_only_verified_users" type="checkbox" checked value="true">
+										<span>Require provider verification for email addresses</span>
+									</label>
+								</div>
+							</div>
+							<div class="col-sm-8 oauth-inline" style="width:90%">
+							 <label for="oauth_redir">Redirection URL:</label>
 {{ if .IsInitialSetup }}
 								<input type="text" style="cursor:default" class="form-control" id="oauth_redir" name="oauth_redir" disabled value="http://127.0.0.1:53842/oauth-callback">
 {{ else }}
 								<input type="text" style="cursor:default" class="form-control" id="oauth_redir" name="oauth_redir" disabled value="{{ .Settings.ServerUrl }}oauth-callback">
 {{ end }}
-							</div><br><br>
+							</div>
+							<div class="col-sm-8 oauth-inline" style="width:90%">
+							 <label for="oauth_logout">Logout URL:</label>
+{{ if .IsInitialSetup }}
+								<input type="text" style="cursor:default" class="form-control" id="oauth_logout" name="oauth_logout" disabled value="http://127.0.0.1:53842/login">
+{{ else }}
+								<input type="text" style="cursor:default" class="form-control" id="oauth_logout" name="oauth_logout" disabled value="{{ .Settings.ServerUrl }}login">
+{{ end }}
+							</div>
+							<div style="clear:both; height:15px"></div>
 
 					</div>
 
@@ -781,7 +832,7 @@ function TestAWS(button, isManual) {
 			$(document).ready(function() {
 				wizard = $('#satellite-wizard').wizard({
 					keyboard : false,
-					contentHeight : 500,
+					contentHeight : 540,
 					contentWidth : 800,
 					showClose : false,
 					submitUrl: "./setupResult",
@@ -1068,6 +1119,7 @@ function TestAWS(button, isManual) {
 					el.value = (el.value + '/') 
 					
 				document.getElementById("oauth_redir").value = el.value + "oauth-callback";
+				document.getElementById("oauth_logout").value = el.value + "login";
 			}
 			
 			
