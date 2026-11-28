@@ -39,68 +39,131 @@
 			
 			
 
-			.oauth-restrict {
-				margin-top: 12px;
-				padding: 10px 16px 4px;
+			/* ---- Setup look & feel ---- */
+			.setup-intro {
+				margin-bottom: 14px !important;
+				color: #495057;
+			}
+			.setup-panel {
+				margin-bottom: 10px;
+				padding: 8px 16px 4px;
 				border: 1px solid #dee2e6;
 				border-radius: 6px;
 				background: #f8f9fa;
 			}
-			.oauth-restrict-title {
-				margin-bottom: 10px;
+			.setup-panel-title {
+				margin-bottom: 6px;
 				font-size: 12px;
 				font-weight: 600;
 				letter-spacing: 0.5px;
 				text-transform: uppercase;
 				color: #6c757d;
 			}
+			.setup-row {
+				display: flex;
+				align-items: center;
+				gap: 12px;
+				padding: 6px 0;
+				border-top: 1px solid #e3e6ea;
+			}
+			.setup-panel-title + .setup-row {
+				border-top: 0;
+			}
+			.setup-row > label {
+				flex: 0 0 170px;
+				margin: 0;
+				font-size: 13px;
+				font-weight: 600;
+				line-height: 1.3;
+			}
+			.setup-row > label small {
+				display: block;
+				margin-top: 2px;
+				font-size: 11px;
+				font-weight: normal;
+				color: #6c757d;
+			}
+			.setup-row > .form-control {
+				flex: 1 1 0;
+				min-width: 0;
+				width: auto;
+			}
+			.setup-row > select.form-control {
+				flex: 0 1 250px;
+			}
+			.setup-panel > select.form-control {
+				width: 100%;
+				margin-bottom: 6px;
+			}
+			.setup-panel p {
+				font-size: 13px;
+				color: #495057;
+			}
+			.setup-alert {
+				margin-bottom: 14px;
+				padding: 10px 14px;
+				border: 1px solid #ffe69c;
+				border-left: 4px solid #e0a800;
+				border-radius: 6px;
+				background: #fff8e1;
+				color: #664d03;
+				font-size: 13px;
+			}
+			.setup-alert-danger {
+				border-color: #f1aeb5;
+				border-left-color: #dc3545;
+				background: #fdf0f1;
+				color: #842029;
+			}
+			.setup-alert p {
+				margin: 0 !important;
+			}
+			.setup-alert ul {
+				margin: 8px 0 8px 0;
+			}
+			.setup-info ul {
+				margin: 0 0 6px;
+				padding-left: 18px;
+				font-size: 13px;
+				color: #495057;
+			}
+			.setup-info li {
+				margin-bottom: 3px;
+			}
+			label.setup-option {
+				display: flex;
+				align-items: center;
+				gap: 8px;
+				margin: 0;
+				padding: 6px 0;
+				font-size: 13px;
+				font-weight: normal;
+				cursor: pointer;
+			}
+			.setup-panel input[type=checkbox] {
+				margin: 0;
+				cursor: pointer;
+			}
 			.oauthscopes {
 				display: flex;
 				align-items: center;
 				gap: 8px;
-				padding-bottom: 10px;
-				margin-bottom: 6px;
-				border-bottom: 1px solid #dee2e6;
+				padding: 4px 0 10px;
+				margin-bottom: 4px;
+				border-bottom: 1px solid #e3e6ea;
 			}
 			.oauthscopes .form-control {
 				flex: 1 1 0;
 				min-width: 0;
 				width: auto;
 			}
-			.oauth-restrict label.oauth-option, .oauth-restrict label.checkboxLabel {
-				display: flex;
-				align-items: center;
-				gap: 8px;
+			.oauthscopes label.checkboxLabel {
+				flex: 0 0 auto;
+				min-width: 62px;
 				margin: 0;
-				font-weight: normal;
-				cursor: pointer;
-			}
-			.oauth-restrict label.oauth-option {
-				padding: 5px 0;
-			}
-			.oauth-restrict input[type=checkbox] {
-				margin: 0;
-				cursor: pointer;
-			}
-			.oauth-restrict label.checkboxLabel {
+				font-size: 13px;
 				font-weight: 600;
-				min-width: 70px;
-			}
-
-			.oauth-inline {
-				display: flex;
-				align-items: center;
-				gap: 10px;
-				margin-top: 12px;
-			}
-			.oauth-inline label {
-				flex: 0 0 140px;
-				margin: 0;
-			}
-			.oauth-inline .form-control {
-				flex: 1 1 0;
-				min-width: 0;
-				width: auto;
+				cursor: pointer;
 			}
 		</style>
 		<!-- HTML5 Shim and Respond.js IE8 support of HTML5 elements and media queries -->
@@ -123,26 +186,25 @@
 				<h3>Welcome</h3>
 
 				<div class="wizard-input-section">
-				
+
 {{ if .IsInitialSetup }}
-					<p>
+					<p class="setup-intro">
 						Thank you for choosing Gokapi! This setup will guide you through the Gokapi installation. For further information please refer to the <a href="https://gokapi.readthedocs.io/en/stable/" title="Gokapi Documentation" target="_blank">documentation</a>.
 					</p>
 {{ else }}
-					<p>
+					<p class="setup-intro">
 						You can now change the Gokapi configuration. For further information please refer to the <a href="https://gokapi.readthedocs.io/en/stable/" title="Gokapi Documentation" target="_blank" rel="noopener noreferrer">documentation</a>.
 					</p>
 {{ end }}
-					<br>
 {{ if .IsDataNotMounted }}
-					<p>
-					<span style="color:#FF0000;"><b>Warning:</b> It appears that your <code>/app/data</code> directory has not been mounted as a volume. This will result in complete data loss once you update or rebuild this container!</span>
-					</p>
+					<div class="setup-alert setup-alert-danger">
+						<b>Warning:</b> It appears that your <code>/app/data</code> directory has not been mounted as a volume. This will result in complete data loss once you update or rebuild this container!
+					</div>
 {{ end }}
 {{ if .IsConfigNotMounted }}
-					<p>
-					<span style="color:#FF0000;"><b>Warning:</b> It appears that your <code>/app/config</code> directory has not been mounted as a volume. This will result in complete data loss once you update or rebuild this container!</span>
-					</p>
+					<div class="setup-alert setup-alert-danger">
+						<b>Warning:</b> It appears that your <code>/app/config</code> directory has not been mounted as a volume. This will result in complete data loss once you update or rebuild this container!
+					</div>
 {{ end }}
 
 				</div>
@@ -153,113 +215,140 @@
 
 				<div class="wizard-input-section">
 					<div class="form-group">
-					
+
 {{ if not .IsInitialSetup }}
-				<p>
-					<span style="color:red"><b>Warning:</b> When changing database parameters, ensure you first migrate the database to the new location using <code>gokapi migrate-database</code> before finalising the setup.</span>
-				</p><br>
+						<div class="setup-alert setup-alert-danger">
+							<b>Warning:</b> When changing database parameters, ensure you first migrate the database to the new location using <code>gokapi migrate-database</code> before finalising the setup.
+						</div>
 {{ end }}
 
-							  <label for="dbtype_sel">Type of database</label>
-						<select name="dbtype_sel" id="dbtype_sel"  style="width:350px;" class="select form-control"  onChange="dbChanged()">	
-								<option value="0" selected>SQLite</option>
-								<option value="1">Redis</option>
-
-						</select><br>
-						<div id="divsqlite">
-							<label for="sqlite_location">Database location:</label>
-							<input type="text" class="form-control" id="sqlite_location" name="sqlite_location" value="./data/gokapi.sqlite" placeholder="Database location" required><br>
-						</div>
-						<div id="divredis" style="display: none;">
-							<label for="redis_location">Database host:</label>
-							<input type="text" class="form-control" id="redis_location" name="redis_location" value="127.0.0.1:6379" placeholder="Database host" required><br>
-							<label for="redis_prefix">Key prefix:</label>
-							<input type="text" class="form-control" id="redis_prefix" name="redis_prefix" value="gokapi_" placeholder="(optional)"><br>				
-							<label for="redis_user">Username:</label>
-							<input type="text" class="form-control" id="redis_user" name="redis_user" value="" placeholder="(optional)"><br>				
-							<label for="redis_password">Password (stored in plain text):</label>
-							<input type="text" class="form-control" id="redis_password" name="redis_password" value="" placeholder="(optional)"><br>				
-							<label for="redis_ssl_sel">Use SSL</label>
-							<select name="redis_ssl_sel" id="redis_ssl_sel" style="width:350px;" class="select form-control">
-								<option value="0" selected>No</option>
-								<option value="1">Yes</option>
-							</select>
+						<div class="setup-panel">
+							<div class="setup-panel-title">Database</div>
+							<div class="setup-row">
+								<label for="dbtype_sel">Type of database</label>
+								<select name="dbtype_sel" id="dbtype_sel" class="select form-control" onChange="dbChanged()">
+									<option value="0" selected>SQLite</option>
+									<option value="1">Redis</option>
+								</select>
+							</div>
+							<div id="divsqlite">
+								<div class="setup-row">
+									<label for="sqlite_location">Database location</label>
+									<input type="text" class="form-control" id="sqlite_location" name="sqlite_location" value="./data/gokapi.sqlite" placeholder="Database location" required>
+								</div>
+							</div>
+							<div id="divredis" style="display: none;">
+								<div class="setup-row">
+									<label for="redis_location">Database host</label>
+									<input type="text" class="form-control" id="redis_location" name="redis_location" value="127.0.0.1:6379" placeholder="Database host" required>
+								</div>
+								<div class="setup-row">
+									<label for="redis_prefix">Key prefix</label>
+									<input type="text" class="form-control" id="redis_prefix" name="redis_prefix" value="gokapi_" placeholder="(optional)">
+								</div>
+								<div class="setup-row">
+									<label for="redis_user">Username</label>
+									<input type="text" class="form-control" id="redis_user" name="redis_user" value="" placeholder="(optional)">
+								</div>
+								<div class="setup-row">
+									<label for="redis_password">Password<small>Stored in plain text</small></label>
+									<input type="text" class="form-control" id="redis_password" name="redis_password" value="" placeholder="(optional)">
+								</div>
+								<div class="setup-row">
+									<label for="redis_ssl_sel">Use SSL</label>
+									<select name="redis_ssl_sel" id="redis_ssl_sel" class="select form-control">
+										<option value="0" selected>No</option>
+										<option value="1">Yes</option>
+									</select>
+								</div>
+							</div>
 						</div>
 					</div>
 				</div>
 			</div>
-						
-			
+
+
 			<!-- Step 2 Webserver -->
 			<div class="wizard-card wizard-card-overlay" data-cardname="webserver1">
 				<h3 style="display:none">Webserver 1/2</h3>
 
 				<div class="wizard-input-section">
 					<div class="form-group">
-
-							  <label for="localhost_sel">Make webserver only accessable on this machine (bind to localhost)</label>
-						<select name="localhost_sel" id="localhost_sel"  style="width:350px;" class="select form-control" {{ if .IsDocker }}disabled{{ end }}>	
+						<div class="setup-panel">
+							<div class="setup-panel-title">Webserver</div>
+							<div class="setup-row">
+								<label for="localhost_sel">Bind to localhost<small>Only accessible on this machine</small></label>
+								<select name="localhost_sel" id="localhost_sel" class="select form-control" {{ if .IsDocker }}disabled{{ end }}>
 {{ if .IsDocker }}
-								<option value="0" selected>Not supported in Docker</option>
+									<option value="0" selected>Not supported in Docker</option>
 {{ else }}
-								<option value="0" selected>No</option>
-								<option value="1">Yes</option>
+									<option value="0" selected>No</option>
+									<option value="1">Yes</option>
 {{ end }}
-
-						</select><br>
-							
-							  <label for="ssl_sel">Use SSL (a self-signed certificate will be generated that can be replaced)</label>
-						<select name="ssl_sel" id="ssl_sel" style="width:350px;" onChange="urlParamChanged()" class="select form-control">
-								<option value="0" selected>No</option>
-								<option value="1">Yes</option>
-
-						</select><br>
-						
-							  <label for="logip_sel">Log IP address on download <i>(might not be GDPR compliant)</i></label>
-						<select name="logip_sel" id="logip_sel" style="width:350px;" class="select form-control">
-								<option value="0" selected>No</option>
-								<option value="1">Yes</option>
-						</select><br>
-						
-							  <label for="showfilename_sel">Include filename in download URL</label>
-						<select name="showfilename_sel" id="showfilename_sel" style="width:350px;" class="select form-control">
-								<option value="0" selected>No</option>
-								<option value="1">Yes</option>
-						</select>
+								</select>
+							</div>
+							<div class="setup-row">
+								<label for="ssl_sel">Use SSL<small>A self-signed certificate will be generated that can be replaced</small></label>
+								<select name="ssl_sel" id="ssl_sel" onChange="urlParamChanged()" class="select form-control">
+									<option value="0" selected>No</option>
+									<option value="1">Yes</option>
+								</select>
+							</div>
+							<div class="setup-row">
+								<label for="logip_sel">Log IP on download<small>Might not be GDPR compliant</small></label>
+								<select name="logip_sel" id="logip_sel" class="select form-control">
+									<option value="0" selected>No</option>
+									<option value="1">Yes</option>
+								</select>
+							</div>
+							<div class="setup-row">
+								<label for="showfilename_sel">Filename in URL<small>Include filename in download URL</small></label>
+								<select name="showfilename_sel" id="showfilename_sel" class="select form-control">
+									<option value="0" selected>No</option>
+									<option value="1">Yes</option>
+								</select>
+							</div>
+						</div>
 					</div>
 				</div>
 			</div>
-			
+
 			<!-- Step 3 Webserver 2 -->
 			<div class="wizard-card wizard-card-overlay" data-cardname="webserver2">
 				<h3 style="display:none">Webserver 2/2</h3>
 
 				<div class="wizard-input-section">
 					<div class="form-group">
-
-							  <label for="public_name">Public Name:</label>
+						<div class="setup-panel">
+							<div class="setup-panel-title">General</div>
+							<div class="setup-row">
+								<label for="public_name">Public name</label>
 								<input type="text" class="form-control" id="public_name" name="public_name" value="Gokapi" placeholder="Public Name" required>
-							  <br><label for="port">Port:</label>
+							</div>
 {{ if .IsDocker }}
-							<input type="number" class="form-control" id="port" value="53842" placeholder="Port number" disabled>
-							<input type="hidden" class="form-control" name="port" value="53842">
+							<div class="setup-row">
+								<label for="port">Port</label>
+								<input type="number" class="form-control" id="port" value="53842" placeholder="Port number" disabled>
+								<input type="hidden" class="form-control" name="port" value="53842">
+							</div>
 {{ else }}
-							<input type="number" class="form-control" id="port" name="port" value="53842" min="1" max="65535" placeholder="Port number" data-min="1" data-validate="validateMinLength" required onChange="urlParamChanged()">
+							<div class="setup-row">
+								<label for="port">Port</label>
+								<input type="number" class="form-control" id="port" name="port" value="53842" min="1" max="65535" placeholder="Port number" data-min="1" data-validate="validateMinLength" required onChange="urlParamChanged()">
+							</div>
 {{ end }}
-							
-
-							  <br><label for="url">Public facing URL:</label>
+							<div class="setup-row">
+								<label for="url">Public facing URL</label>
 								<input type="text" class="form-control" id="url" name="url" value="http://127.0.0.1:53842/" placeholder="Public URL" data-min="8" required data-validate="validateUrl">
-							
-							
-
-							  <br><label for="url_redirection">Redirection URL for the index:</label>
+							</div>
+							<div class="setup-row">
+								<label for="url_redirection">Index redirection URL</label>
 								<input type="text" class="form-control" id="url_redirection" name="url_redirection" value="https://github.com/Forceu/Gokapi/" placeholder="Redirection URL" required data-min="1" data-validate="validateMinLength">
+							</div>
 						</div>
+					</div>
 				</div>
 			</div>
-			
-			
 
 
 			<!-- Step 4 Auth -->
@@ -268,23 +357,21 @@
 
 				<div class="wizard-input-section">
 					<div class="form-group">
-					<p>
-						Please select the method for logging in to the admin panel
-					</p>
+						<div class="setup-panel">
+							<div class="setup-panel-title">Admin panel login</div>
+							<p>Please select the method for logging in to the admin panel.</p>
+							<select name="authentication_sel" id="authentication_sel" class="select form-control" onchange="authSelectionChanged(this.value);">
+								<optgroup label="Standalone">
+									<option value="0" selected>Username / Password</option>
+									<option value="1" >OAuth2 OpenID Connect</option>
+								</optgroup>
 
-
-						<select name="authentication_sel" id="authentication_sel" style="width:350px;" class="select form-control" onchange="authSelectionChanged(this.value);">
-							<optgroup label="Standalone">
-								<option value="0" selected>Username / Password</option>
-								<option value="1" >OAuth2 OpenID Connect</option>
-							</optgroup>
-
-							<optgroup label="Reverse Proxy">
-								<option value="2">Trusted Header Authentication</option>
-								<option value="3">Disabled / Access Restriction</option>
-							</optgroup>
-
-						</select>
+								<optgroup label="Reverse Proxy">
+									<option value="2">Trusted Header Authentication</option>
+									<option value="3">Disabled / Access Restriction</option>
+								</optgroup>
+							</select>
+						</div>
 					</div>
 				</div>
 			</div>
@@ -293,139 +380,139 @@
 			<div class="wizard-card wizard-card-overlay" data-cardname="credentials">
 				<h3 style="display:none">Credentials</h3>
 
-
 				<div class="wizard-input-section">
-						<div class="form-group">
-					<p>
-						Please enter a username and password for the admin user
-					</p>
-
-							<div class="col-sm-8">
+					<div class="form-group">
+						<div class="setup-panel">
+							<div class="setup-panel-title">Admin account</div>
+							<p>Please enter a username and password for the admin user.</p>
+							<div class="setup-row">
+								<label for="auth_username">Username</label>
 								<input type="text" class="form-control" id="auth_username" name="auth_username" placeholder="Username" data-min="3" required data-validate="validateMinLength">
-							</div><br><br>
-							<div class="col-sm-8">
+							</div>
+							<div class="setup-row">
+								<label for="auth_pw">Password</label>
 								<input type="password" autocomplete="new-password" class="form-control" id="auth_pw" name="auth_pw" placeholder="Password" data-min={{ .MinPasswordLength }} required data-validate="validatePassword">
-							</div><br><br>
-							<div class="col-sm-8">
+							</div>
+							<div class="setup-row">
+								<label for="auth_pw2">Repeat password</label>
 								<input type="password" autocomplete="new-password" class="form-control" id="auth_pw2" name="auth_pw2" placeholder="Password (repeat)" data-min={{ .MinPasswordLength }} required>
+							</div>
 						</div>
 					</div>
-
-
 				</div>
 			</div>
-			
+
 			<!-- Step 5b Credentials Oauth -->
 			<div class="wizard-card wizard-card-overlay" data-cardname="credentials-oauth">
 				<h3 style="display:none">Credentials</h3>
 
+				<div class="wizard-input-section">
+					<div class="form-group">
+						<p class="setup-intro">
+							Please enter the OIDC client configuration. Groups can be separated with a semicolon. The <a href="https://gokapi.readthedocs.io/en/stable/setup.html#oauth2-openid-connect" target="_blank" rel="noopener noreferrer">documentation</a> has examples on how to configure for different providers.
+						</p>
 
-					<div class="wizard-input-section">
-						<div class="form-group">
-					<p>
-						Please enter the OIDC client configuration. Groups can be separated with a semicolon. The <a href="https://gokapi.readthedocs.io/en/stable/setup.html#oauth2-openid-connect" target="_blank" rel="noopener noreferrer">documentation</a> has examples on how to configure for different providers.<br>
-					</p>
-
-							<div class="col-sm-8" style="width:90%">
-							  <label for="oauth_provider">Provider URL:</label>
+						<div class="setup-panel">
+							<div class="setup-panel-title">Client configuration</div>
+							<div class="setup-row">
+								<label for="oauth_provider">Provider URL</label>
 								<input type="text" class="form-control" id="oauth_provider" name="oauth_provider" placeholder="Provider URL" data-min="1" required data-validate="validateMinLength">
 							</div>
-
-							<div class="col-sm-8" style="width:90%">
-							  <label for="oauth_id">Client ID:</label>
+							<div class="setup-row">
+								<label for="oauth_id">Client ID</label>
 								<input type="text" class="form-control" id="oauth_id" name="oauth_id" placeholder="Client ID" data-min="1" required data-validate="validateMinLength">
 							</div>
-
-							<div class="col-sm-8" style="width:90%">
-							  <label for="oauth_secret">Client Secret:</label>
+							<div class="setup-row">
+								<label for="oauth_secret">Client Secret</label>
 								<input type="text" class="form-control" id="oauth_secret" name="oauth_secret" placeholder="Client Secret" data-min="1" required data-validate="validateMinLength">
 							</div>
-							<div class="col-sm-8" style="width:90%">
-							  <label for="oauth_admin_user">Admin email address:</label>
+							<div class="setup-row">
+								<label for="oauth_admin_user">Admin email address</label>
 								<input type="text" class="form-control" id="oauth_admin_user" name="oauth_admin_user" placeholder="Admin email address" data-min="3" required data-validate="validateMinLength">
 							</div>
-							<div class="col-sm-8" style="width:90%">
-							Recheck identity every 
-							<select name="oauth_recheck_interval" id="oauth_recheck_interval" style="width:350px;" class="select form-control">
-								<option value="6"> 6 hours</option>
-								<option value="12" selected>12 hours</option>
-								<option value="24">24 hours</option>
-								<option value="72"> 3 days</option>
-								<option value="168">7 days</option>
-								<option value="336">14 days</option>
-								<option value="720">30 days</option>
-						</select>
+							<div class="setup-row">
+								<label for="oauth_recheck_interval">Recheck identity every</label>
+								<select name="oauth_recheck_interval" id="oauth_recheck_interval" class="select form-control">
+									<option value="6"> 6 hours</option>
+									<option value="12" selected>12 hours</option>
+									<option value="24">24 hours</option>
+									<option value="72"> 3 days</option>
+									<option value="168">7 days</option>
+									<option value="336">14 days</option>
+									<option value="720">30 days</option>
+								</select>
 							</div>
-							<div class="col-sm-8" style="width:90%">
-								<div class="oauth-restrict">
-									<div class="oauth-restrict-title">Restrict to</div>
-									<div class="oauthscopes">
-										<input type="hidden" name="oauth_restrict_groups.unchecked" value="false">
-										<input type="checkbox" id="oauth_restrict_groups" name="oauth_restrict_groups" onchange="handleOauthCheckboxChange(this)" value="true">
-										<label id="label_ogroups" for="oauth_restrict_groups" class="checkboxLabel">Groups</label>
-										<input type="text" id="oauth_scope_groups" name="oauth_scope_groups" class="form-control input-field" placeholder="Scope identifier" data-min="1" data-validate="validateMinLength" disabled>
-										<input type="text" id="oauth_allowed_groups" name="oauth_allowed_groups" class="form-control input-field" placeholder="Authorised groups" data-min="1" data-validate="validateMinLength" disabled>
-									</div>
-									<label class="oauth-option">
-										<input type="hidden" name="oauth_only_registered_users.unchecked" value="false">
-										<input id="oauth_only_registered_users" name="oauth_only_registered_users" type="checkbox" value="true">
-										<span>Only allow already existing users to log in</span>
-									</label>
-									<label class="oauth-option">
-										<input type="hidden" name="oauth_only_verified_users.unchecked" value="false">
-										<input id="oauth_only_verified_users" name="oauth_only_verified_users" type="checkbox" checked value="true">
-										<span>Require provider verification for email addresses</span>
-									</label>
-								</div>
+						</div>
+
+						<div class="setup-panel">
+							<div class="setup-panel-title">Restrict to</div>
+							<div class="oauthscopes">
+								<input type="hidden" name="oauth_restrict_groups.unchecked" value="false">
+								<input type="checkbox" id="oauth_restrict_groups" name="oauth_restrict_groups" onchange="handleOauthCheckboxChange(this)" value="true">
+								<label id="label_ogroups" for="oauth_restrict_groups" class="checkboxLabel">Groups</label>
+								<input type="text" id="oauth_scope_groups" name="oauth_scope_groups" class="form-control input-field" placeholder="Scope identifier" data-min="1" data-validate="validateMinLength" disabled>
+								<input type="text" id="oauth_allowed_groups" name="oauth_allowed_groups" class="form-control input-field" placeholder="Authorised groups" data-min="1" data-validate="validateMinLength" disabled>
 							</div>
-							<div class="col-sm-8 oauth-inline" style="width:90%">
-							 <label for="oauth_redir">Redirection URL:</label>
+							<label class="setup-option">
+								<input type="hidden" name="oauth_only_registered_users.unchecked" value="false">
+								<input id="oauth_only_registered_users" name="oauth_only_registered_users" type="checkbox" value="true">
+								<span>Only allow already existing users to log in</span>
+							</label>
+							<label class="setup-option">
+								<input type="hidden" name="oauth_only_verified_users.unchecked" value="false">
+								<input id="oauth_only_verified_users" name="oauth_only_verified_users" type="checkbox" checked value="true">
+								<span>Require provider verification for email addresses</span>
+							</label>
+						</div>
+
+						<div class="setup-panel">
+							<div class="setup-panel-title">URLs for your provider</div>
+							<div class="setup-row">
+								<label for="oauth_redir">Redirection URL</label>
 {{ if .IsInitialSetup }}
 								<input type="text" style="cursor:default" class="form-control" id="oauth_redir" name="oauth_redir" disabled value="http://127.0.0.1:53842/oauth-callback">
 {{ else }}
 								<input type="text" style="cursor:default" class="form-control" id="oauth_redir" name="oauth_redir" disabled value="{{ .Settings.ServerUrl }}oauth-callback">
 {{ end }}
 							</div>
-							<div class="col-sm-8 oauth-inline" style="width:90%">
-							 <label for="oauth_logout">Logout URL:</label>
+							<div class="setup-row">
+								<label for="oauth_logout">Logout Redirection URL</label>
 {{ if .IsInitialSetup }}
 								<input type="text" style="cursor:default" class="form-control" id="oauth_logout" name="oauth_logout" disabled value="http://127.0.0.1:53842/login">
 {{ else }}
 								<input type="text" style="cursor:default" class="form-control" id="oauth_logout" name="oauth_logout" disabled value="{{ .Settings.ServerUrl }}login">
 {{ end }}
 							</div>
-							<div style="clear:both; height:15px"></div>
-
+						</div>
 					</div>
-
 				</div>
 			</div>
-			
+
 			<!-- Step 5c Credentials Header -->
 			<div class="wizard-card wizard-card-overlay" data-cardname="credentials-header">
 				<h3 style="display:none">Credentials</h3>
 
-
 				<div class="wizard-input-section">
-						<div class="form-group">
-					<p>
-						Enter the key of the header that will be provided from your reverse proxy containing the username.<br><br>
-					</p>
-
-							<p>
-							  <label for="auth_headerkey">Header Key:</label>
+					<div class="form-group">
+						<p class="setup-intro">
+							Enter the key of the header that will be provided from your reverse proxy containing the username.
+						</p>
+						<div class="setup-panel">
+							<div class="setup-panel-title">Trusted header</div>
+							<div class="setup-row">
+								<label for="auth_headerkey">Header key</label>
 								<input type="text" class="form-control" id="auth_headerkey" name="auth_headerkey" data-min="1" required placeholder="Header Key" data-validate="validateMinLength">
-							</p>
-							
-							<p>
-							  <label for="auth_header_admin">Admin user name:</label>
-								<input type="text" class="form-control" id="auth_header_admin" name="auth_header_admin" data-min="3"  data-validate="validateMinLength" required placeholder="Admin user name">
-							</p>
-						
-						    <br>
-						     <input type="hidden" name="auth_header_only_registered_users.unchecked" value="false">
-						     <input id="auth_header_only_registered_users" name="auth_header_only_registered_users" type="checkbox" value="true">
-						     <span>&nbsp;Only allow already existing users to log in</span>
+							</div>
+							<div class="setup-row">
+								<label for="auth_header_admin">Admin user name</label>
+								<input type="text" class="form-control" id="auth_header_admin" name="auth_header_admin" data-min="3" data-validate="validateMinLength" required placeholder="Admin user name">
+							</div>
+							<label class="setup-option">
+								<input type="hidden" name="auth_header_only_registered_users.unchecked" value="false">
+								<input id="auth_header_only_registered_users" name="auth_header_only_registered_users" type="checkbox" value="true">
+								<span>Only allow already existing users to log in</span>
+							</label>
+						</div>
 					</div>
 				</div>
 			</div>
@@ -433,20 +520,18 @@
 			<div class="wizard-card wizard-card-overlay" data-cardname="credentials-disabled">
 				<h3 style="display:none">Credentials</h3>
 
-
 				<div class="wizard-input-section">
-					<p>
-						<span style="color:#FF0000;">Warning:</span> This setting will disable authentication completely! You will need to secure the following URLs with your reverse proxy:
-						
+					<div class="setup-alert setup-alert-danger">
+						<b>Warning:</b> This setting will disable authentication completely! You will need to secure the following URLs with your reverse proxy:
+
 						<ul>
 {{ range .ProtectedUrls }}
-						  <li><code>{{ . }}</code></li>
+							<li><code>{{ . }}</code></li>
 {{ end }}
 						</ul>
 
 						Only proceed if you know what you are doing!
-					</p>
-
+					</div>
 				</div>
 			</div>
 
@@ -457,96 +542,96 @@
 				<h3 style="display:none">Storage</h3>
 
 				<div class="wizard-input-section">
-					<p>
+					<p class="setup-intro">
 						Choose whether to store files locally or on an S3-compatible cloud infrastructure.
 					</p>
 
-					<select name="storage_sel" id="storage_sel" style="width:350px;" class="select form-control" onchange="storageSelectionChanged(this.selectedIndex);">
+					<div class="setup-panel">
+						<div class="setup-panel-title">Storage location</div>
+						<select name="storage_sel" id="storage_sel" class="select form-control" onchange="storageSelectionChanged(this.selectedIndex);">
 							<option value="local" selected>Local Storage</option>
 							<option value="cloud" {{ if not .HasAwsFeature }} disabled {{ end }} >Cloud Storage</option>
-
-					</select>
-					
-{{ if not .HasAwsFeature }}
-					<p><br><br><i>This build has been compiled without AWS support, therefore cloud storage is not available.</i></p>
-					
-			  				<input type="hidden" id="storage_sel_image" name="storage_sel_image" value="nochange">
-
 						</select>
-{{ else }}
+{{ if not .HasAwsFeature }}
+						<p><i>This build has been compiled without AWS support, therefore cloud storage is not available.</i></p>
+						<input type="hidden" id="storage_sel_image" name="storage_sel_image" value="nochange">
+{{ end }}
+					</div>
+{{ if .HasAwsFeature }}
 
 					<div id="cloudstorage_options" style="visibility: hidden">
-
-						<br><p>
-							Location for picture files: Select local storage if you require full encryption but still need hotlink support.
-						</p>
-						<select name="storage_sel_image" id="storage_sel_image" style="width:350px;" class="select form-control">
+						<div class="setup-panel">
+							<div class="setup-panel-title">Pictures</div>
+							<p>Select local storage if you require full encryption but still need hotlink support.</p>
+							<select name="storage_sel_image" id="storage_sel_image" class="select form-control">
 								<option value="nochange" selected>Use cloud storage</option>
 								<option value="local">Use local storage for pictures</option>
-
-						</select>
-						<br><p>
-							To conserve bandwidth, Gokapi defaults to redirecting to pre-signed S3 download URLs. If you prefer not to use this feature or if your S3 server is only accessible from your internal network, select the "Proxy downloads" option below.
-						</p>
-						<select name="storage_sel_proxy" id="storage_sel_proxy" style="width:350px;" class="select form-control">
+							</select>
+						</div>
+						<div class="setup-panel">
+							<div class="setup-panel-title">Downloads</div>
+							<p>To conserve bandwidth, Gokapi defaults to redirecting to pre-signed S3 download URLs. If you prefer not to use this feature or if your S3 server is only accessible from your internal network, select the "Proxy downloads" option.</p>
+							<select name="storage_sel_proxy" id="storage_sel_proxy" class="select form-control">
 								<option value="presigned" selected>Default</option>
 								<option value="proxy">Proxy downloads</option>
-
-						</select>
+							</select>
+						</div>
 					</div>
 {{ end }}
-					
 
 				</div>
 			</div>
-			
-			
+
+
 			<!-- Step 7 S3 Credentials -->
 			<div class="wizard-card wizard-card-overlay" data-cardname="s3credentials">
 				<h3 style="display:none">S3 Credentials</h3>
 
 				<div class="wizard-input-section">
-				
 					<div class="form-group">
-							<div class="col-sm-8">
+						<div class="setup-panel">
+							<div class="setup-panel-title">S3 credentials</div>
 {{ if not .S3EnvProvided }}
-							  <label for="s3_bucket">Bucket Name:</label>
+							<div class="setup-row">
+								<label for="s3_bucket">Bucket name</label>
 								<input type="text" class="form-control" id="s3_bucket" name="s3_bucket" placeholder="Bucket Name" data-min="1" data-validate="validateMinLength">
-							</div><br><br>
-							<div class="col-sm-8">
-							  <label for="s3_region">Region Name:</label>
-								<input type="text" class="form-control" id="s3_region" name="s3_region" placeholder="Region Name" required data-min="1" data-validate="validateMinLength">
-							</div><br><br>
-							<div class="col-sm-8">
-							  <label for="s3_api">API Key:</label>
-								<input type="text" class="form-control" id="s3_api" name="s3_api" placeholder="API Key" required data-min="1" data-validate="validateMinLength">
-							</div><br><br>
-							
-							<div class="col-sm-8">
-							  <label for="s3_secret">API Key Secret:</label>
-								<input type="text" class="form-control" id="s3_secret" name="s3_secret" placeholder="API Key Secret" required data-min="1" data-validate="validateMinLength">
-							</div><br><br>
-							<div class="col-sm-8">
-							  <label for="s3_endpoint">Endpoint:</label>
-								<input type="text" class="form-control" id="s3_endpoint" name="s3_endpoint" placeholder="Endpoint (leave blank if AWS S3)">
-							<br><br>			  
-	  						 <button id="downloadbutton" class="btn btn-light" type="button" onclick="TestAWS(this, true);">
-			  					Test configuration
-			  				</button>	
-{{ else }}
-							Credentials have been provided with environment variables and cannot be changed.
-							<br><br>
-	  						 <button id="downloadbutton" class="btn btn-light" type="button" onclick="TestAWS(this, false);">
-			  					Test configuration
-			  				</button>
-			  				<input type="hidden" id="s3_bucket" name="s3_bucket">
-			  				<input type="hidden" id="s3_region" name="s3_region" >
-			  				<input type="hidden" id="s3_api" name="s3_api">
-			  				<input type="hidden" id="s3_secret" name="s3_secret">
-			  				<input type="hidden" id="s3_endpoint" name="s3_endpoint">
-{{ end }}			
 							</div>
+							<div class="setup-row">
+								<label for="s3_region">Region name</label>
+								<input type="text" class="form-control" id="s3_region" name="s3_region" placeholder="Region Name" required data-min="1" data-validate="validateMinLength">
+							</div>
+							<div class="setup-row">
+								<label for="s3_api">API key</label>
+								<input type="text" class="form-control" id="s3_api" name="s3_api" placeholder="API Key" required data-min="1" data-validate="validateMinLength">
+							</div>
+							<div class="setup-row">
+								<label for="s3_secret">API key secret</label>
+								<input type="text" class="form-control" id="s3_secret" name="s3_secret" placeholder="API Key Secret" required data-min="1" data-validate="validateMinLength">
+							</div>
+							<div class="setup-row">
+								<label for="s3_endpoint">Endpoint<small>Leave blank if AWS S3</small></label>
+								<input type="text" class="form-control" id="s3_endpoint" name="s3_endpoint" placeholder="Endpoint (leave blank if AWS S3)">
+							</div>
+							<div class="setup-row">
+								<button id="downloadbutton" class="btn btn-light" type="button" onclick="TestAWS(this, true);">
+									Test configuration
+								</button>
+							</div>
+{{ else }}
+							<p>Credentials have been provided with environment variables and cannot be changed.</p>
+							<div class="setup-row">
+								<button id="downloadbutton" class="btn btn-light" type="button" onclick="TestAWS(this, false);">
+									Test configuration
+								</button>
+							</div>
+							<input type="hidden" id="s3_bucket" name="s3_bucket">
+							<input type="hidden" id="s3_region" name="s3_region" >
+							<input type="hidden" id="s3_api" name="s3_api">
+							<input type="hidden" id="s3_secret" name="s3_secret">
+							<input type="hidden" id="s3_endpoint" name="s3_endpoint">
+{{ end }}
 						</div>
+					</div>
 				</div>
 			</div>
 
@@ -632,13 +717,15 @@ function TestAWS(button, isManual) {
 						<div class="form-group">
 					
 {{ if not .IsInitialSetup }}
-				<p>
-					<span style="color:red"><b>Warning:</b> Changing the encryption level will delete all existing encrypted files! Other existing files will remain unencrypted.</span>
-				</p><br>
+				<div class="setup-alert setup-alert-danger">
+					<b>Warning:</b> Changing the encryption level will delete all existing encrypted files! Other existing files will remain unencrypted.
+				</div>
 {{ end }}
 					
 
-					<select name="encrypt_sel" id="encrypt_sel" style="width:350px;" class="select form-control" onchange="encryptionSelectionChanged(this.selectedIndex, false);">
+					<div class="setup-panel">
+					<div class="setup-panel-title">Encryption level</div>
+					<select name="encrypt_sel" id="encrypt_sel" class="select form-control" onchange="encryptionSelectionChanged(this.selectedIndex, false);">
 							<option value="0" selected>Level 0 - No encryption</option>
 							<option value="1" >Level 1 - Local encryption / Key locally</option>
 							<option value="2" >Level 1 - Local encryption / Key on startup</option>
@@ -646,21 +733,22 @@ function TestAWS(button, isManual) {
 							<option value="4" >Level 2 - Full encryption / Key on startup</option>
 							<option value="5" >Level 3 - End-To-End encryption</option>
 					</select>
+					</div>
 					
 					
-					<div id="encinfo0">
-					<p><br><br><b>Level 0 - No encryption</b>
+					<div id="encinfo0" class="setup-panel setup-info">
+					<div class="setup-panel-title">Level 0 - No encryption</div>
 					<ul>
 					  <li>All files are stored in plain text on the local or remote server</li>
 					  <li>Uses the least resources</li>
 					  <li>Supports hotlinks to files</li>
 					  <li>Supports download progress bar</li>
 					  <li>Gokapi starts without user input</li>
-					</ul></p>
+					</ul>
 					</div>
 					
-					<div id="encinfo1">
-					<p><br><br><b>Level 1 - Local Key</b>
+					<div id="encinfo1" class="setup-panel setup-info">
+					<div class="setup-panel-title">Level 1 - Local Key</div>
 					<ul>
 					  <li>Local files are encrypted, remote files (S3) are stored in plain text</li>
 					  <li>Decryption is done server-side</li>
@@ -670,11 +758,11 @@ function TestAWS(button, isManual) {
 					  <li><b>Warning:</b> Password can be read with access to Gokapi configuration</li>
 					  <li><b>Warning:</b> During upload, temporary files containing the plaintext content may be created.</li>
 					  <li><b>Warning:</b> Encryption has not been audited.</li>
-					</ul></p>
+					</ul>
 					</div>
 					
-					<div id="encinfo2">
-					<p><br><br><b>Level 1 - User Input</b>
+					<div id="encinfo2" class="setup-panel setup-info">
+					<div class="setup-panel-title">Level 1 - User Input</div>
 					<ul>
 					  <li>Local files are encrypted, remote files (S3) are stored in plain text</li>
 					  <li>Decryption is done server-side</li>
@@ -684,11 +772,11 @@ function TestAWS(button, isManual) {
 					  <li><span style="color:red"><b>Warning:</b></span> Gokapi requires user input to start</li>
 					  <li><b>Warning:</b> During upload, temporary files containing the plaintext content may be created.</li>
 					  <li><b>Warning:</b> Encryption has not been audited.</li>
-					</ul></p>
+					</ul>
 					</div>
 					
-					<div id="encinfo3">
-					<p><br><br><b>Level 2 - Local Key</b>
+					<div id="encinfo3" class="setup-panel setup-info">
+					<div class="setup-panel-title">Level 2 - Local Key</div>
 					<ul>
 					  <li>All files are encrypted</li>
 					  <li>Decryption for local files is done server-side</li>
@@ -701,11 +789,11 @@ function TestAWS(button, isManual) {
 					  <li><b>Warning:</b> Password can be read with access to Gokapi configuration</li>
 					  <li><b>Warning:</b> During upload, temporary files containing the plaintext content may be created.</li>
 					  <li><b>Warning:</b> Encryption has not been audited.</li>
-					</ul></p>
+					</ul>
 					</div>
 					
-					<div id="encinfo4">
-					<p><br><br><b>Level 2 - User Input</b>
+					<div id="encinfo4" class="setup-panel setup-info">
+					<div class="setup-panel-title">Level 2 - User Input</div>
 					<ul>
 					  <li>All files are encrypted</li>
 					  <li>Decryption for local files is done server-side</li>
@@ -718,12 +806,12 @@ function TestAWS(button, isManual) {
 					  <li><b>Warning:</b> Download might be significantly slower</li>
 					  <li><b>Warning:</b> During upload, temporary files containing the plaintext content may be created.</li>
 					  <li><b>Warning:</b> Encryption has not been audited.</li>
-					</ul></p>
+					</ul>
 					</div>
 					
 					
-					<div id="encinfo5">
-					<p><br><br><b>Level 3 - End-To-End encryption</b>
+					<div id="encinfo5" class="setup-panel setup-info">
+					<div class="setup-panel-title">Level 3 - End-To-End encryption</div>
 					<ul>
 					  <li>All files are encrypted end-to-end</li>
 					  <li>Encryption and decryption is done client-side and requires 2MB file to load on first visit</li>
@@ -738,13 +826,15 @@ function TestAWS(button, isManual) {
 					  <li><b>Warning:</b> File Requests are stored in plain text</li>
 					  <li><b>Warning:</b> Encryption keys are stored in plain-text in the uploader's browser</li>
 					  <li><b>Warning:</b> Encryption has not been audited.</li>
-					</ul></p>
+					</ul>
 							
 {{ if not .IsInitialSetup }}
-				     <div id="e2eclear"><br>
+				     <div id="e2eclear">
+				     <label class="setup-option">
 				     <input type="hidden" name="cleare2e.unchecked" value="false">
 				     <input name="cleare2e" type="checkbox" value="true">
-				     <span>&nbsp;Reset end-to-end password (you will lose access to already encrypted files)</span>
+				     <span>Reset end-to-end password (you will lose access to already encrypted files)</span>
+				     </label>
 				     </div>
 
 {{ end }}
@@ -763,28 +853,28 @@ function TestAWS(button, isManual) {
 						<div class="form-group">
 					
 {{ if not .IsInitialSetup }}
-				<p>
-					<span style="color:red"><b>Warning:</b> Changing the encryption password will delete all existing encrypted files! Other existing files will remain unencrypted.</span>
-				</p><br>
+				<div class="setup-alert setup-alert-danger">
+					<b>Warning:</b> Changing the encryption password will delete all existing encrypted files! Other existing files will remain unencrypted.
+				</div>
 {{ end }}
 					
-				<p>
-					Please enter the master password for encryption. It has to be entered on the commandline every time Gokapi is started.
-				</p><br>
+				<div class="setup-panel">
+					<div class="setup-panel-title">Master password</div>
+					<p>Please enter the master password for encryption. It has to be entered on the commandline every time Gokapi is started.</p>
+					<div class="setup-row">
+						<label for="enc_pw">Password</label>
+						<input type="password" autocomplete="new-password" class="form-control" id="enc_pw" name="enc_pw" placeholder="Password" data-min="8" required data-validate="validatePassword2" value="{{ if not .IsInitialSetup }}unc{{end}}">
+					</div>
+					<div class="setup-row">
+						<label for="enc_pw2">Repeat password</label>
+						<input type="password" autocomplete="new-password" class="form-control" id="enc_pw2" name="enc_pw2" placeholder="Password (repeat)" data-min="8" required value="{{ if not .IsInitialSetup }}unc{{end}}">
+					</div>
+				</div>
 
-					
-							<div class="col-sm-8">
-								<input type="password" autocomplete="new-password" class="form-control" id="enc_pw" name="enc_pw" placeholder="Password" data-min="8" required data-validate="validatePassword2" value="{{ if not .IsInitialSetup }}unc{{end}}">
-							</div><br><br>
-							<div class="col-sm-8">
-								<input type="password" autocomplete="new-password" class="form-control" id="enc_pw2" name="enc_pw2" placeholder="Password (repeat)" data-min="8" required value="{{ if not .IsInitialSetup }}unc{{end}}">
-						</div>
-		
 					</div>
 				</div>
 			</div>
-			
-			
+
 
 
 
@@ -832,8 +922,8 @@ function TestAWS(button, isManual) {
 			$(document).ready(function() {
 				wizard = $('#satellite-wizard').wizard({
 					keyboard : false,
-					contentHeight : 540,
-					contentWidth : 800,
+					contentHeight : 620,
+					contentWidth : 1000,
 					showClose : false,
 					submitUrl: "./setupResult",
 					backdrop: 'static'
