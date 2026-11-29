@@ -2103,6 +2103,68 @@ func TestMaxExpiryUploadRequestComplete(t *testing.T) {
 	test.IsEqualBool(t, isInSecondsFromNow(file.ExpireAt, 3600), true)
 }
 
+// saveFileRequest calls /uploadrequest/save and returns the saved file request
+func saveFileRequest(t *testing.T, apiKey string, headers []test.Header) (*httptest.ResponseRecorder, models.FileRequest) {
+	t.Helper()
+	w, r := getRecorder("/uploadrequest/save", apiKey, headers)
+	Process(w, r)
+	var result models.FileRequest
+	if w.Code == 200 {
+		test.IsNil(t, json.Unmarshal(w.Body.Bytes(), &result))
+	}
+	return w, result
+}
+
+func TestMaxExpiryURequestSave(t *testing.T) {
+	apiKey := generateNewKey(true, idSuperAdmin, "", "")
+	apiKey.GrantPermission(models.ApiPermManageFileRequests)
+	database.SaveApiKey(apiKey)
+
+	// Without a limit, unlimited requests are allowed and stay the default
+	w, fileRequest := saveFileRequest(t, apiKey.Id, []test.Header{{Name: "expiry", Value: "0"}})
+	test.IsEqualInt(t, w.Code, 200)
+	test.IsEqualInt64(t, fileRequest.Expiry, 0)
+	w, fileRequest = saveFileRequest(t, apiKey.Id, []test.Header{})
+	test.IsEqualInt(t, w.Code, 200)
+	test.IsEqualInt64(t, fileRequest.Expiry, 0)
+	unlimitedId := fileRequest.Id
+
+	setMaxExpiry(t, "3600")
+	for _, expiry := range []int64{0, time.Now().Unix() + 7200} {
+		w, _ = saveFileRequest(t, apiKey.Id, []test.Header{{Name: "expiry", Value: strconv.FormatInt(expiry, 10)}})
+		test.IsEqualInt(t, w.Code, 400)
+		test.ResponseBodyIs(t, w, responseExpiryTooLong)
+		w, _ = saveFileRequest(t, apiKey.Id, []test.Header{
+			{Name: "id", Value: unlimitedId},
+			{Name: "expiry", Value: strconv.FormatInt(expiry, 10)}})
+		test.IsEqualInt(t, w.Code, 400)
+		test.ResponseBodyIs(t, w, responseExpiryTooLong)
+	}
+	expiry := time.Now().Unix() + 1800
+	w, fileRequest = saveFileRequest(t, apiKey.Id, []test.Header{{Name: "expiry", Value: strconv.FormatInt(expiry, 10)}})
+	test.IsEqualInt(t, w.Code, 200)
+	test.IsEqualInt64(t, fileRequest.Expiry, expiry)
+
+	// A new request without an expiry gets the default of 14 days, reduced to the limit
+	w, fileRequest = saveFileRequest(t, apiKey.Id, []test.Header{})
+	test.IsEqualInt(t, w.Code, 200)
+	test.IsEqualBool(t, isInSecondsFromNow(fileRequest.Expiry, 3600), true)
+
+	// Editing a request without an expiry leaves its expiry unchanged
+	w, fileRequest = saveFileRequest(t, apiKey.Id, []test.Header{
+		{Name: "id", Value: unlimitedId},
+		{Name: "name", Value: "renamed"}})
+	test.IsEqualInt(t, w.Code, 200)
+	test.IsEqualInt64(t, fileRequest.Expiry, 0)
+	test.IsEqualString(t, fileRequest.Name, "renamed")
+
+	// A limit longer than the default expiry of 14 days keeps the default
+	setMaxExpiry(t, "2592000")
+	w, fileRequest = saveFileRequest(t, apiKey.Id, []test.Header{})
+	test.IsEqualInt(t, w.Code, 200)
+	test.IsEqualBool(t, isInSecondsFromNow(fileRequest.Expiry, 14*24*3600), true)
+}
+
 func TestMaxExpiryConfigInfo(t *testing.T) {
 	apiKey := generateNewKey(true, idSuperAdmin, "", "")
 	apiKey.GrantPermission(models.ApiPermUpload)
