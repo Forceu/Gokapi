@@ -24,6 +24,7 @@ function initDropzone() {
             dropzoneObject = this;
             this.on("addedfile", file => {
                 file.upload.uuid = getUuid();
+                clampExpiryDaysToMax();
                 saveUploadDefaults();
                 addFileProgress(file);
             });
@@ -189,6 +190,23 @@ function applyMaxExpiryToUpload() {
     if (expiryDays.value === "" || Number(expiryDays.value) > maxDays) {
         expiryDays.value = maxDays;
     }
+    expiryDays.addEventListener("input", clampExpiryDaysToMax);
+    expiryDays.addEventListener("change", clampExpiryDaysToMax);
+}
+
+// The max attribute only limits the arrows, a typed value can still be larger. The server
+// would only refuse it after all chunks have been uploaded
+function clampExpiryDaysToMax() {
+    const maxDays = Math.floor(maxExpirySeconds / 86400);
+    const expiryDays = document.getElementById("expiryDays");
+    if (maxDays < 1 || expiryDays.value === "") {
+        return;
+    }
+    if (Number(expiryDays.value) > maxDays) {
+        expiryDays.value = maxDays;
+    } else if (Number(expiryDays.value) < 1) {
+        expiryDays.value = 1;
+    }
 }
 
 function saveUploadDefaults() {
@@ -229,6 +247,7 @@ function sendChunkComplete(file, done) {
     let realsize = file.size;
     let contenttype = file.type;
     let allowedDownloads = document.getElementById("allowedDownloads").value;
+    clampExpiryDaysToMax();
     let expiryDays = document.getElementById("expiryDays").value;
     let password = document.getElementById("password").value;
     let isE2E = file.isEndToEndEncrypted === true;
