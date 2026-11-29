@@ -21,6 +21,9 @@ import (
 const minChunkSize = 5 * 1024 * 1024
 const minChunkSizeLowMaxChunk = 1 * 1024 * 1024
 
+// defaultExpiryDays is the expiry of uploads that do not set one
+const defaultExpiryDays = 14
+
 // ErrorExpiryTooLong is returned when the requested expiry exceeds the server's maximum (GOKAPI_MAX_EXPIRY_SECONDS)
 var ErrorExpiryTooLong = errors.New("expiry exceeds the server's maximum")
 
@@ -177,6 +180,17 @@ func CapToMaxExpiry(config *models.UploadParameters) {
 	}
 }
 
+// DefaultFileRequestExpiry returns the expiry of a new file request that was saved without one: unlimited (0),
+// or, if the server limits the lifetime of files, the default expiry of files reduced to that limit
+func DefaultFileRequestExpiry() int64 {
+	if configuration.GetEnvironment().MaxExpirySeconds == 0 {
+		return 0
+	}
+	config := CreateUploadConfig(0, defaultExpiryDays, "", false, true, false, 0, "")
+	CapToMaxExpiry(&config)
+	return config.ExpiryTimestamp
+}
+
 func parseConfig(values formOrHeader) (models.UploadParameters, error) {
 	fileRequestId := values.Get("fileRequestId")
 	if fileRequestId != "" {
@@ -195,7 +209,7 @@ func parseConfig(values formOrHeader) (models.UploadParameters, error) {
 	isExpiryRequested := true
 	expiryDaysInt, err := strconv.Atoi(expiryDays)
 	if err != nil {
-		expiryDaysInt = 14
+		expiryDaysInt = defaultExpiryDays
 		isExpiryRequested = false
 	}
 

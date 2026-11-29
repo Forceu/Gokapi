@@ -1756,7 +1756,7 @@
           {
             "name": "expiry",
             "in": "header",
-            "description": "The expiry as a UTC unix timestamp. No expiry if 0",
+            "description": "The expiry as a UTC unix timestamp. No expiry if 0. If the server sets a maximum expiry (GOKAPI_MAX_EXPIRY_SECONDS), unlimited and values above it are refused, and a new request without an expiry expires after 14 days or the maximum, whichever is shorter.",
             "required": false,
             "style": "simple",
             "explode": false,

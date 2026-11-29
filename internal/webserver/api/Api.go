@@ -1302,6 +1302,13 @@ func apiURequestSave(w http.ResponseWriter, r requestParser, user models.User, _
 			" or values larger than the server's max size / file count")
 		return
 	}
+	if request.IsExpirySet {
+		err := fileupload.CheckMaxExpiry(request.Expiry == 0, request.Expiry)
+		if err != nil {
+			sendError(w, http.StatusBadRequest, errorcodes.ExpiryTooLong, err.Error())
+			return
+		}
+	}
 
 	if !isNewRequest {
 		uploadRequest, ok = database.GetFileRequest(request.Id)
@@ -1328,6 +1335,8 @@ func apiURequestSave(w http.ResponseWriter, r requestParser, user models.User, _
 	}
 	if request.IsExpirySet {
 		uploadRequest.Expiry = request.Expiry
+	} else if isNewRequest {
+		uploadRequest.Expiry = fileupload.DefaultFileRequestExpiry()
 	}
 	if request.IsMaxFilesSet {
 		uploadRequest.MaxFiles = request.MaxFiles

@@ -61,9 +61,10 @@ type Environment struct {
 	// Default 10240 = 10GB
 	MaxSizeGuestUploadMb int `env:"MAX_SIZE_GUESTUPLOAD" envDefault:"10240" onlyPositive:"true"`
 	// Sets the maximum time in seconds that a file is stored before it expires
-	// Applies to all users including admins: uploads, file request uploads, edits and
-	// duplicates. A longer or unlimited expiry is refused, the default expiry is reduced
-	// to this value and files uploaded through file requests expire after this time
+	// Applies to all users including admins: uploads, file request uploads, edits,
+	// duplicates and file request links. A longer or unlimited expiry is refused, the
+	// default expiry is reduced to this value and files uploaded through file requests
+	// expire after this time
 	// Set to 0 to disable the limit
 	MaxExpirySeconds int64 `env:"MAX_EXPIRY_SECONDS" envDefault:"0" onlyPositive:"true"`
 	// Set the number of chunks that are uploaded in parallel for a single file

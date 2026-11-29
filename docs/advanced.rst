@@ -108,11 +108,13 @@ Available environment variables
 +-------------------------------------+----------------------------------------------------------------------------------------------------------+-----------------+-----------------------------+
 | GOKAPI_MAX_EXPIRY_SECONDS           | Sets the maximum time in seconds that a file is stored before it expires                                 | No              | 0                           |
 |                                     |                                                                                                          |                 |                             |
-|                                     | Applies to all users including admins: uploads, file request uploads, edits and                          |                 |                             |
+|                                     | Applies to all users including admins: uploads, file request uploads, edits,                             |                 |                             |
 |                                     |                                                                                                          |                 |                             |
-|                                     | duplicates. A longer or unlimited expiry is refused, the default expiry is reduced                       |                 |                             |
+|                                     | duplicates and file request links. A longer or unlimited expiry is refused, the                          |                 |                             |
 |                                     |                                                                                                          |                 |                             |
-|                                     | to this value and files uploaded through file requests expire after this time                            |                 |                             |
+|                                     | default expiry is reduced to this value and files uploaded through file requests                         |                 |                             |
+|                                     |                                                                                                          |                 |                             |
+|                                     | expire after this time                                                                                   |                 |                             |
 |                                     |                                                                                                          |                 |                             |
 |                                     | Set to 0 to disable the limit                                                                            |                 |                             |
 +-------------------------------------+----------------------------------------------------------------------------------------------------------+-----------------+-----------------------------+

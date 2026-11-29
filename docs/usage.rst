@@ -116,7 +116,7 @@ To create a new request, click the *Plus* icon at the top right. To modify an ex
    * - **Max Size**
      - Set a maximum total size (in MB) for the entire request.
    * - **Expiry**
-     - Set a date after which the link will no longer function.
+     - Set a date after which the link will no longer function. If the server sets a maximum lifetime with ``GOKAPI_MAX_EXPIRY_SECONDS``, the date cannot be later than that and the link cannot be kept without an expiry.
    * - **Notes**
      - Public notes that are shown on the upload page
 
