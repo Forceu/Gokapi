@@ -449,6 +449,14 @@ func apiChunkUploadRequestAdd(w http.ResponseWriter, r requestParser, user model
 		sendError(w, status, errorCode, errorMsg)
 		return
 	}
+	maxUpload := getUploadRequestMaxSizeMb(fileRequest, user)
+	statusCode, errorCode, errString := processNewChunk(w, request, maxUpload, fileRequest.Id)
+	if statusCode != http.StatusOK {
+		sendError(w, statusCode, errorCode, errString)
+	}
+}
+
+func getUploadRequestMaxSizeMb(fileRequest models.FileRequest, user models.User) int {
 	maxUpload := configuration.Get().MaxFileSizeMB
 	if !user.IsAdmin() && configuration.GetEnvironment().MaxSizeGuestUploadMb != 0 {
 		maxUpload = min(maxUpload, configuration.GetEnvironment().MaxSizeGuestUploadMb)
@@ -456,10 +464,7 @@ func apiChunkUploadRequestAdd(w http.ResponseWriter, r requestParser, user model
 	if !fileRequest.IsUnlimitedSize() {
 		maxUpload = min(maxUpload, fileRequest.MaxSize)
 	}
-	statusCode, errorCode, errString := processNewChunk(w, request, maxUpload, fileRequest.Id)
-	if statusCode != http.StatusOK {
-		sendError(w, statusCode, errorCode, errString)
-	}
+	return maxUpload
 }
 
 func checkFileRequestAndApiKey(fileRequestId string, apiKey models.ApiKey) (models.FileRequest, bool, int, int, string) {
@@ -557,6 +562,12 @@ func apiChunkUploadRequestComplete(w http.ResponseWriter, r requestParser, user 
 	uploadParams := fileupload.CreateUploadConfig(0,
 		0, "", true, true,
 		false, request.FileSize, fileRequest.Id)
+
+	maxUpload := getUploadRequestMaxSizeMb(fileRequest, user)
+	if int64(maxUpload)*1024*1024 < uploadParams.RealSize {
+		sendError(w, http.StatusBadRequest, errorcodes.FileTooLarge, storage.ErrorFileTooLarge.Error())
+		return
+	}
 	if request.IsNonBlocking {
 		doNonBlockingPartCompleteChunk(nil, request.Uuid, request.FileHeader, user, uploadParams)
 		_, _ = io.WriteString(w, "{\"result\":\"OK\"}")

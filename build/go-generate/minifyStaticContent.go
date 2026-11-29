@@ -32,28 +32,28 @@ func getPaths() []converter {
 	var result []converter
 	result = append(result, converter{
 		InputPath:         pathPrefix + "css/*.css",
-		OutputPath:        pathPrefix + "css/min/gokapi.min." + cssMainVersion + ".css",
+		OutputPath:        pathPrefix + "css/min/gokapi.min." + hashedVersionNumber + ".css",
 		GlobPreviousFiles: pathPrefix + "css/min/gokapi.min.*.css",
 		Type:              "text/css",
 		Name:              "Main CSS",
 	})
 	result = append(result, converter{
 		InputPath:         pathPrefix + "js/admin_*.js",
-		OutputPath:        pathPrefix + "js/min/admin.min." + jsAdminVersion + ".js",
+		OutputPath:        pathPrefix + "js/min/admin.min." + hashedVersionNumber + ".js",
 		GlobPreviousFiles: pathPrefix + "js/min/admin.min.*.js",
 		Type:              "text/javascript",
 		Name:              "Admin JS",
 	})
 	result = append(result, converter{
 		InputPath:         pathPrefix + "js/end2end_admin.js",
-		OutputPath:        pathPrefix + "js/min/end2end_admin.min." + jsE2EVersion + ".js",
+		OutputPath:        pathPrefix + "js/min/end2end_admin.min." + hashedVersionNumber + ".js",
 		GlobPreviousFiles: pathPrefix + "js/min/end2end_admin.min.*.js",
 		Type:              "text/javascript",
 		Name:              "Admin E2E JS",
 	})
 	result = append(result, converter{
 		InputPath:         pathPrefix + "js/end2end_download.js",
-		OutputPath:        pathPrefix + "js/min/end2end_download.min." + jsE2EVersion + ".js",
+		OutputPath:        pathPrefix + "js/min/end2end_download.min." + hashedVersionNumber + ".js",
 		GlobPreviousFiles: pathPrefix + "js/min/end2end_download.min.*.js",
 		Type:              "text/javascript",
 		Name:              "Download E2E JS",
@@ -78,13 +78,13 @@ func getPaths() []converter {
 	})
 	result = append(result, converter{
 		InputPath:  pathPrefix + "js/all_public.js",
-		OutputPath: pathPrefix + "js/min/all_public.min.js",
+		OutputPath: pathPrefix + "js/min/all_public.min." + hashedVersionNumber + ".js",
 		Type:       "text/javascript",
 		Name:       "Public functions JS",
 	})
 	result = append(result, converter{
 		InputPath:  pathPrefix + "js/public_upload.js",
-		OutputPath: pathPrefix + "js/min/public_upload.min.js",
+		OutputPath: pathPrefix + "js/min/public_upload.min." + hashedVersionNumber + ".js",
 		Type:       "text/javascript",
 		Name:       "Public upload JS",
 	})
@@ -161,17 +161,7 @@ func getAllFiles(pattern string) []byte {
 	return result
 }
 
-func fileExists(filename string) bool {
-	info, err := os.Stat(filename)
-	if os.IsNotExist(err) {
-		return false
-	}
-	return !info.IsDir()
-}
-
 // Auto-generated content below, do not modify
 // Version codes can be changed in updateVersionNumbers.go
 
-const jsAdminVersion = "ccb62a8d5b"
-const jsE2EVersion = "ccb62a8d5b"
-const cssMainVersion = "ccb62a8d5b"
+const hashedVersionNumber = "ccb62a8d5b"

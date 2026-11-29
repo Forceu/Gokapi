@@ -55,8 +55,10 @@ function createUploadBox() {
                 updateUploadButtonState();
 
                 if (entry.serverUuid) {
+                    const reservedUuid = entry.serverUuid;
+                    entry.serverUuid = null;
                     try {
-                        await unreserve(entry.serverUuid);
+                        await unreserve(reservedUuid);
                     } catch (e) {
                         console.error("Unreserve failed", e);
                     }
@@ -248,6 +250,9 @@ async function withRetry(fn, {
 
             if (err.message === "Cancelled" || (signal && signal.aborted)) throw err;
 
+            // Permanent failures (e.g. local file can't be read) - retrying is pointless
+            if (err.noRetry) throw err;
+
             // Handle Rate Limiting (429)
             if (err.status === 429) {
                 const elapsed = Date.now() - startTime;
@@ -274,6 +279,34 @@ async function withRetry(fn, {
         }
     }
     throw lastError;
+}
+
+function describeFileReadError(e) {
+    switch (e && e.name) {
+        case 'NotFoundError':
+            return "File not found";
+        case 'NotReadableError':
+            return "Unable to read file";
+        case 'SecurityError':
+            return "Browser blocked access to this file";
+        default:
+            return "File cannot be read from your device" + (e && e.message ? ` (${e.message})` : ".");
+    }
+}
+
+// Tries to read a single byte from the blob/file. If the local file is not
+// accessible (permissions, deleted, locked, changed on disk...) this throws
+// an error flagged as non-retryable with a descriptive message.
+async function checkFileReadable(blob) {
+    try {
+        await blob.slice(0, 1).arrayBuffer();
+    } catch (e) {
+        console.error("Local file read failed", e);
+        const err = new Error(describeFileReadError(e));
+        err.noRetry = true;
+        err.isLocalFileError = true;
+        throw err;
+    }
 }
 
 function getQueuedFileCount() {
@@ -323,6 +356,9 @@ async function startUpload() {
         let lastSpeedText = "";
 
         try {
+            // Make sure the local file can actually be read before reserving anything
+            await checkFileReadable(file);
+
             elements.progressText.textContent = "Reserving...";
             const serverUuid = await reserveChunk(elements);
             entry.serverUuid = serverUuid;
@@ -382,7 +418,18 @@ async function startUpload() {
                             else reject(await parseXhrError(xhr));
                         };
 
-                        xhr.onerror = () => {
+                        xhr.onerror = async () => {
+                            entry.controller.signal.removeEventListener('abort', abortHandler);
+
+                            // A failed send with status 0 is also what the browser reports when
+                            // the local file can't be read, so check that before blaming the server.
+                            try {
+                                await checkFileReadable(chunk);
+                            } catch (readErr) {
+                                reject(readErr);
+                                return;
+                            }
+
                             const err = new Error(`Server Error`);
                             err.status = xhr.status;
                             reject(err);
@@ -428,6 +475,14 @@ async function startUpload() {
 
             elements.removeBtn.innerHTML = '<i class="bi bi-trash"></i>';
             elements.removeBtn.title = "Remove from list";
+
+            // Release the reserved slot on the server, since this upload won't continue.
+            // Clear serverUuid first so remove/unload handlers don't unreserve it twice.
+            if (entry.serverUuid) {
+                const failedUuid = entry.serverUuid;
+                entry.serverUuid = null;
+                await unreserve(failedUuid);
+            }
         }
     }
 }

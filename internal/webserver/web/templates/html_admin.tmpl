@@ -167,7 +167,7 @@
 	  <div id="qrcode"></div>
 	</div>
 
-	<script src="./js/min/admin.min.{{ template "js_admin_version"}}.js"></script>
+	<script src="./js/min/admin.min.{{ template "version_number"}}.js"></script>
 	<script>
 	
 	initDropzone();
@@ -215,7 +215,7 @@
 
 {{ if .EndToEndEncryption }}
         <script src="./js/min/wasm_exec.min.js"></script>
-	<script src="./js/min/end2end_admin.min.{{ template "js_e2eversion"}}.js"></script>
+	<script src="./js/min/end2end_admin.min.{{ template "version_number"}}.js"></script>
 	<script>
 	{{ if .IncludeFilename }} 
 		const IncludeFilename = true;

@@ -12,12 +12,12 @@
 	<link rel="icon" type="image/png" sizes="32x32" href="./favicon-32x32.png">
 	<link rel="icon" type="image/png" sizes="16x16" href="./favicon-16x16.png">
 	<link rel="manifest" href="./site.webmanifest">
-        <link href="./css/min/gokapi.min.{{ template "css_main"}}.css" rel="stylesheet">
+        <link href="./css/min/gokapi.min.{{ template "version_number"}}.css" rel="stylesheet">
 	<link href="./assets/dist/icons/bootstrap-icons.min.css" rel="stylesheet">
-	<script src="./js/min/all_public.min.js"></script>
+	<script src="./js/min/all_public.min.{{ template "version_number"}}.js"></script>
 {{ if .IsAdminView }}
         <title>{{.PublicName}} Admin</title>
-	<script src="./assets/dist/js/dropzone.min.js?v={{ template "js_dropzone_version"}}"></script>
+	<script src="./assets/dist/js/dropzone.min.js?v={{ template "version_number"}}"></script>
 	<script src="./assets/dist/js/clipboard.min.js"></script>
 	<script src="./assets/dist/js/datatables.min.js"></script>
 	<script src="./assets/dist/js/qrcode.min.js"></script>
@@ -61,7 +61,7 @@
     {{ if .CustomContent.UseCustomCss }}
          <link  href="./custom/custom.v{{.CustomContent.Version}}.css" rel="stylesheet">
     {{ end }}
-         <script src="./js/min/end2end_download.min.{{ template "js_e2eversion"}}.js"></script>
+         <script src="./js/min/end2end_download.min.{{ template "version_number"}}.js"></script>
 {{end}}
   </head>
   <body class="d-flex h-100 text-center text-white bg-dark">
