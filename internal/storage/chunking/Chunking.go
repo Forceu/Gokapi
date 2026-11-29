@@ -7,13 +7,13 @@ import (
 	"net/http"
 	"os"
 	"path/filepath"
-	"regexp"
 	"strconv"
 	"strings"
 
 	"github.com/forceu/gokapi/internal/configuration"
 	"github.com/forceu/gokapi/internal/environment"
 	"github.com/forceu/gokapi/internal/helper"
+	"github.com/forceu/gokapi/internal/storage/chunking/chunkLocation"
 )
 
 // ChunkInfo contains info about the current chunk
@@ -71,14 +71,8 @@ func ParseChunkInfo(r *http.Request, isApiCall bool) (ChunkInfo, error) {
 	if len(info.UUID) < 10 {
 		return ChunkInfo{}, errors.New("invalid uuid submitted, needs to be at least 10 characters long")
 	}
-	info.UUID = sanitiseUuid(info.UUID)
+	info.UUID = chunkLocation.SanitiseUuid(info.UUID)
 	return info, nil
-}
-
-var regexUuidInput = regexp.MustCompile("[^a-zA-Z0-9-]")
-
-func sanitiseUuid(input string) string {
-	return regexUuidInput.ReplaceAllString(input, "_")
 }
 
 // ParseFileHeader parses the formdata and returns a FileHeader
@@ -156,10 +150,6 @@ func ParseMultipartHeader(header *multipart.FileHeader) (FileHeader, error) {
 	}, nil
 }
 
-func getChunkFilePath(id string) string {
-	return configuration.Get().DataDir + "/chunk-" + sanitiseUuid(id)
-}
-
 func isEnoughSpace(filesize int64) (bool, error) {
 	freeSpace, err := helper.GetFreeSpace(configuration.Get().DataDir)
 	if err != nil {
@@ -178,10 +168,10 @@ func GetFileByChunkId(id string) (*os.File, error) {
 	if id == "" {
 		return nil, errors.New("empty chunk id provided")
 	}
-	if !FileExists(id) {
+	if !chunkLocation.ChunkFileExists(id) {
 		return nil, errors.New("chunk file does not exist")
 	}
-	file, err := os.OpenFile(getChunkFilePath(id), os.O_RDWR, 0600)
+	file, err := os.OpenFile(chunkLocation.GetFilePath(id), os.O_RDWR, 0600)
 	if err != nil {
 		return nil, err
 	}
@@ -193,14 +183,7 @@ func DeleteChunk(id string) error {
 	if id == "" {
 		return errors.New("empty chunk id provided")
 	}
-	return os.Remove(getChunkFilePath(id))
-}
-
-// FileExists returns true if a file exists for the given chunk ID
-func FileExists(id string) bool {
-	exists, err := helper.FileExists(getChunkFilePath(id))
-	helper.Check(err)
-	return exists
+	return os.Remove(chunkLocation.GetFilePath(id))
 }
 
 // NewChunk allocates the space for the new file and writes the chunk
@@ -216,7 +199,7 @@ func allocateFile(info ChunkInfo, maxAllowedSize int64) error {
 	if maxAllowedSize <= 0 {
 		return errors.New("invalid maxAllowedSize")
 	}
-	if FileExists(info.UUID) {
+	if chunkLocation.ChunkFileExists(info.UUID) {
 		return nil
 	}
 	maxSizeBytes := min(int64(configuration.Get().MaxFileSizeMB)*1024*1024, maxAllowedSize)
@@ -230,7 +213,7 @@ func allocateFile(info ChunkInfo, maxAllowedSize int64) error {
 	if !enoughSpace {
 		return errors.New("not enough space on server for storing this file - please contact the administrator")
 	}
-	file, err := os.OpenFile(getChunkFilePath(info.UUID), os.O_RDWR|os.O_CREATE, 0600)
+	file, err := os.OpenFile(chunkLocation.GetFilePath(info.UUID), os.O_RDWR|os.O_CREATE, 0600)
 	if err != nil {
 		return err
 	}
