@@ -17,6 +17,11 @@ Installation
 There are two deployment methods (Docker and native) and two release tracks (stable and unstable).
 **Stable + Docker is the recommended combination for most users.**
 
+Weeny Cloud
+^^^^^^^^^^^
+
+`Deploy Gokapi on Weeny Cloud <https://weeny.cloud/deploy/gokapi>`_ creates a private HTTPS address and persistent storage for the configuration and uploaded files. Open ``/setup/start`` on the new address to complete the first-run wizard.
+
 Docker
 ^^^^^^^
 
