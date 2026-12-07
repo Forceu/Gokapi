@@ -14,13 +14,10 @@ Setup
 Installation
 *****************************
 
-There are two deployment methods (Docker and native) and two release tracks (stable and unstable).
+Gokapi is available as a Docker image and a native binary. Both have stable and unstable release tracks.
+You can also use a preconfigured Docker deployment.
+
 **Stable + Docker is the recommended combination for most users.**
-
-Weeny Cloud
-^^^^^^^^^^^
-
-`Deploy Gokapi on Weeny Cloud <https://weeny.cloud/deploy/gokapi>`_ creates a private HTTPS address and persistent storage for the configuration and uploaded files. Open ``/setup/start`` on the new address to complete the first-run wizard.
 
 Docker
 ^^^^^^^
@@ -65,6 +62,12 @@ Only recommended if you are comfortable with the command line. Requires Go 1.27.
    make
 
 This compiles the source and produces a ``gokapi`` executable from the latest code.
+
+
+Weeny Cloud
+^^^^^^^^^^^
+
+`Deploy Gokapi on Weeny Cloud <https://weeny.cloud/deploy/gokapi>`_ creates a private HTTPS address and persistent storage for the configuration and uploaded files. Open ``/setup/start`` on the new address to complete the first-run wizard.
 
 
 *****************************
