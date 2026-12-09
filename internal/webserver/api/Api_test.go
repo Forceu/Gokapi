@@ -1870,3 +1870,45 @@ func TestChunkCompleteSanitisationUnit(t *testing.T) {
 	test.IsEqualBool(t, strings.Contains(p.FileHeader.Filename, "\r"), false)
 	test.IsEqualBool(t, strings.Contains(p.FileHeader.Filename, "\n"), false)
 }
+
+// Regression test for #454: non-admin API clients that do not submit maxsize / maxfiles
+// were always rejected, as the missing values were interpreted as unlimited
+func TestURequestSaveGuestLimits(t *testing.T) {
+	env := configuration.GetEnvironment()
+	user := models.User{Id: idUser, UserLevel: models.UserLevelUser}
+	admin := models.User{Id: idAdmin, UserLevel: models.UserLevelAdmin}
+
+	save := func(u models.User, req *paramURequestSave) (int, models.FileRequest) {
+		w := httptest.NewRecorder()
+		apiURequestSave(w, req, u, models.ApiKey{})
+		var result models.FileRequest
+		if w.Code == 200 {
+			_ = json.Unmarshal(w.Body.Bytes(), &result)
+		}
+		return w.Code, result
+	}
+
+	// Non-admin, new request, no limits submitted -> server limits are used
+	code, fr := save(user, &paramURequestSave{Name: "Test 454", IsNameSet: true})
+	test.IsEqualInt(t, code, 200)
+	test.IsEqualInt(t, fr.MaxSize, env.MaxSizeGuestUploadMb)
+	test.IsEqualInt(t, fr.MaxFiles, env.MaxFilesGuestUpload)
+
+	// Non-admin, valid values submitted -> kept
+	code, fr = save(user, &paramURequestSave{MaxSizeMb: 5, IsMaxSizeSet: true, MaxFiles: 3, IsMaxFilesSet: true})
+	test.IsEqualInt(t, code, 200)
+	test.IsEqualInt(t, fr.MaxSize, 5)
+	test.IsEqualInt(t, fr.MaxFiles, 3)
+
+	// Non-admin, explicitly unlimited or above the server limit -> still rejected
+	code, _ = save(user, &paramURequestSave{MaxSizeMb: 0, IsMaxSizeSet: true})
+	test.IsEqualInt(t, code, http.StatusBadRequest)
+	code, _ = save(user, &paramURequestSave{MaxFiles: env.MaxFilesGuestUpload + 1, IsMaxFilesSet: true})
+	test.IsEqualInt(t, code, http.StatusBadRequest)
+
+	// Admin, no limits submitted -> unlimited
+	code, fr = save(admin, &paramURequestSave{})
+	test.IsEqualInt(t, code, 200)
+	test.IsEqualInt(t, fr.MaxSize, 0)
+	test.IsEqualInt(t, fr.MaxFiles, 0)
+}

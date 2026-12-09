@@ -201,7 +201,7 @@ function setModalValues(id, name, maxFiles, maxSize, expiry, notes) {
 
     if (limitMaxFiles != 0) {
         let checkbox = document.getElementById("mc_maxfiles");
-        if (maxFiles === null || maxFiles == 0) {
+        if (maxFiles === null || maxFiles == 0 || Number(maxFiles) > limitMaxFiles) {
             maxFiles = limitMaxFiles;
         }
         checkbox.checked = true;
@@ -218,7 +218,7 @@ function setModalValues(id, name, maxFiles, maxSize, expiry, notes) {
 
     if (limitMaxSize != 0) {
         let checkbox = document.getElementById("mc_maxsize");
-        if (maxSize === null || maxSize == 0) {
+        if (maxSize === null || maxSize == 0 || Number(maxSize) > limitMaxSize) {
             maxSize = limitMaxSize;
         }
         checkbox.checked = true;
@@ -319,10 +319,10 @@ function checkMaxNumber(element) {
         return;
     }
     let maxVal = element.getAttribute("max");
-    if (maxVal == "") {
+    if (maxVal === null || maxVal == "") {
         return;
     }
-    if (element.value > maxVal) {
+    if (Number(element.value) > Number(maxVal)) {
         element.value = maxVal;
     }
 }
