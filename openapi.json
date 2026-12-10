@@ -1767,7 +1767,7 @@
           {
             "name": "maxfiles",
             "in": "header",
-            "description": "The amount of files that can be uploaded. No limit if 0. Only admin users can set no limit or a value above the server's guest upload limit. For non-admin users, new requests use the server's guest upload limit if this parameter is not submitted",
+            "description": "The amount of files that can be uploaded. No limit if 0. If a guest upload limit is configured on the server (default), only admin users can set no limit or a value above it. New requests by non-admin users that do not submit this parameter then use the guest upload limit",
             "required": false,
             "style": "simple",
             "explode": false,
@@ -1778,7 +1778,7 @@
           {
             "name": "maxsize",
             "in": "header",
-            "description": "The maximum size in Megabytes per file. No limit if 0. Only admin users can set no limit or a value above the server's guest upload limit. For non-admin users, new requests use the server's guest upload limit if this parameter is not submitted",
+            "description": "The maximum size in Megabytes per file. No limit if 0. If a guest upload limit is configured on the server (default), only admin users can set no limit or a value above it. New requests by non-admin users that do not submit this parameter then use the guest upload limit",
             "required": false,
             "style": "simple",
             "explode": false,

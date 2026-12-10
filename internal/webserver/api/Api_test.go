@@ -1900,6 +1900,18 @@ func TestURequestSaveGuestLimits(t *testing.T) {
 	test.IsEqualInt(t, fr.MaxSize, 5)
 	test.IsEqualInt(t, fr.MaxFiles, 3)
 
+	// Non-admin, editing an existing request without submitting limits -> stored values are kept,
+	// the server limits are only used as defaults for new requests
+	code, fr = save(user, &paramURequestSave{Id: fr.Id, Name: "Test 454 edited", IsNameSet: true})
+	test.IsEqualInt(t, code, 200)
+	test.IsEqualString(t, fr.Name, "Test 454 edited")
+	test.IsEqualInt(t, fr.MaxSize, 5)
+	test.IsEqualInt(t, fr.MaxFiles, 3)
+
+	// Non-admin, editing an existing request to be unlimited -> rejected
+	code, _ = save(user, &paramURequestSave{Id: fr.Id, MaxSizeMb: 0, IsMaxSizeSet: true})
+	test.IsEqualInt(t, code, http.StatusBadRequest)
+
 	// Non-admin, explicitly unlimited or above the server limit -> still rejected
 	code, _ = save(user, &paramURequestSave{MaxSizeMb: 0, IsMaxSizeSet: true})
 	test.IsEqualInt(t, code, http.StatusBadRequest)
