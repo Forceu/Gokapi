@@ -1230,6 +1230,25 @@ func apiURequestDelete(w http.ResponseWriter, r requestParser, user models.User,
 	_, _ = w.Write([]byte("{\"result\":\"OK\"}"))
 }
 
+// applyGuestUploadDefaults sets max size / max files to the server's guest upload limits
+// for new requests created by non-admin users, if the values were not submitted.
+// Otherwise API clients that do not pass these parameters would always be rejected,
+// as the server would interpret the missing values as unlimited
+func applyGuestUploadDefaults(request *paramURequestSave, user models.User) {
+	if user.IsAdmin() {
+		return
+	}
+	env := configuration.GetEnvironment()
+	if !request.IsMaxSizeSet && env.MaxSizeGuestUploadMb != 0 {
+		request.MaxSizeMb = env.MaxSizeGuestUploadMb
+		request.IsMaxSizeSet = true
+	}
+	if !request.IsMaxFilesSet && env.MaxFilesGuestUpload != 0 {
+		request.MaxFiles = env.MaxFilesGuestUpload
+		request.IsMaxFilesSet = true
+	}
+}
+
 func isUserAllowedUnlimited(request *paramURequestSave, isNewRequest bool, user models.User) bool {
 	if user.IsAdmin() {
 		return true
@@ -1260,6 +1279,9 @@ func apiURequestSave(w http.ResponseWriter, r requestParser, user models.User, _
 	uploadRequest := models.FileRequest{}
 	isNewRequest := request.Id == ""
 
+	if isNewRequest {
+		applyGuestUploadDefaults(request, user)
+	}
 	if !isUserAllowedUnlimited(request, isNewRequest, user) {
 		sendError(w, http.StatusBadRequest, errorcodes.AdminOnly, "Only admin users can create requests with unlimited size / file count"+
 			" or values larger than the server's max size / file count")
