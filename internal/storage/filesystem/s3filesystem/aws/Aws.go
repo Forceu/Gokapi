@@ -193,19 +193,21 @@ func redirectToDownload(w http.ResponseWriter, r *http.Request, file models.File
 
 // proxyDownload streams the file from S3 as a proxy, by downloading a presigned url
 func proxyDownload(w http.ResponseWriter, file models.File, forceDownload bool) error {
-	url, err := getPresignedUrl(file, forceDownload)
+	// A provider may sign header requests and still refuse presigned ones, so
+	// the proxy asks for the object itself instead of fetching a presigned url.
+	sess := createSession()
+	s3svc := s3.New(sess)
+	obj, err := s3svc.GetObject(&s3.GetObjectInput{
+		Bucket: aws.String(file.AwsBucket),
+		Key:    aws.String(file.SHA1),
+	})
 	if err != nil {
 		return err
 	}
-
-	resp, err := http.Get(url)
-	if err != nil {
-		return err
-	}
-	defer resp.Body.Close()
+	defer obj.Body.Close()
 	headers.Write(file, w, forceDownload, false)
-	_, _ = io.Copy(w, resp.Body)
-	return nil
+	_, err = io.Copy(w, obj.Body)
+	return err
 }
 
 func serveDecryptedFile(w http.ResponseWriter, file models.File) error {
