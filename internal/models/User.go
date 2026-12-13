@@ -157,3 +157,9 @@ func (u *User) HasPermissionManageUsers() bool {
 func (u *User) HasPermissionCreateFileRequests() bool {
 	return u.HasPermission(UserPermGuestUploads)
 }
+
+// HasAllPermissionsOf reports whether a user holds all permissions present on a target.
+// It returns false if the target has any permission bit that the user does not have.
+func (u *User) HasAllPermissionsOf(target User) bool {
+	return (target.Permissions &^ u.Permissions) == 0
+}

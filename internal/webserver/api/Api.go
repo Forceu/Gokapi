@@ -981,7 +981,7 @@ func apiChangeUserRank(w http.ResponseWriter, r requestParser, user models.User,
 	userEdit.UserLevel = request.NewRank
 	switch request.NewRank {
 	case models.UserLevelAdmin:
-		userEdit.Permissions = models.UserPermissionAll
+		userEdit.Permissions = user.Permissions
 	case models.UserLevelUser:
 		userEdit.Permissions = models.UserPermissionNone
 		updateApiKeyPermsOnUserPermChange(userEdit.Id, models.UserPermReplaceUploads)
@@ -1036,6 +1036,10 @@ func apiResetPassword(w http.ResponseWriter, r requestParser, user models.User, 
 	}
 	if userToEdit.IsSameUser(user.Id) {
 		sendError(w, http.StatusBadRequest, errorcodes.ResourceCanNotBeEdited, "Cannot reset password of yourself")
+		return
+	}
+	if !user.HasAllPermissionsOf(userToEdit) {
+		sendError(w, http.StatusBadRequest, errorcodes.ResourceCanNotBeEdited, "Cannot reset password of user with more permissions")
 		return
 	}
 	userToEdit.ResetPassword = true
