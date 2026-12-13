@@ -238,6 +238,14 @@ a:hover {
 }
 
 
+.perm-nochange.perm-granted {
+    color: #0e8a00;
+}
+.perm-nochange.perm-notgranted {
+    color: #524c4c;
+}
+
+
 .perm-granted:not(.perm-nochange):hover {
     color: #ff4d4d;
 }
