@@ -1086,6 +1086,14 @@ func apiDeleteUser(w http.ResponseWriter, r requestParser, user models.User, _ m
 		sendError(w, http.StatusBadRequest, errorcodes.ResourceCanNotBeEdited, "Cannot delete yourself")
 		return
 	}
+	if !user.HasPermissionDeleteOtherUploads() {
+		uploadCounts := storage.GetUploadCounts()
+		if uploadCounts[userToDelete.Id] > 0 {
+			sendError(w, http.StatusUnauthorized, errorcodes.NoPermission, "Cannot delete users with uploads without permission to delete files of other users")
+			return
+		}
+	}
+
 	logging.LogUserDeletion(userToDelete, user)
 
 	database.DeleteAllSessionsByUser(userToDelete.Id)

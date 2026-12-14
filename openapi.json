@@ -2111,7 +2111,7 @@
           "user"
         ],
         "summary": "Deletes the selected user",
-        "description": "This API call deletes the given user. If files are associated with the user, they will be linked with the user that initiated the deletion. If deleteFiles is \"true\", the files will be deleted instead.  Requires API permission MANAGE_USERS",
+        "description": "This API call deletes the given user. If files are associated with the user, they will be linked with the user that initiated the deletion. If deleteFiles is \"true\", the files will be deleted instead. If the target user already has files uploaded, the caller requires user permission PERM_DELETE. Requires API permission MANAGE_USERS",
         "operationId": "userdelete",
         "security": [
           {
