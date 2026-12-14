@@ -1500,7 +1500,7 @@
           "auth"
         ],
         "summary": "Changes the permissions of the API key",
-        "description": "This API call changes the permission for the given API key. Requires API permission API_MOD. To to edit an API key not owned by the user, the user needs to have the user permission API",
+        "description": "This API call changes the permission for the given API key. Requires API permission API_MOD. A user can only modify permissions, which the user has access to itself (e.g. a user that cannot create file requests cannot grant or revoke API key permission for managing filerequests for keys owned by him or others). To to edit an API key not owned by the user, the user needs to have the user permission API",
         "operationId": "modifypermission",
         "security": [
           {

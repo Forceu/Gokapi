@@ -204,22 +204,22 @@ func apiModifyApiKey(w http.ResponseWriter, r requestParser, user models.User, _
 
 	switch request.Permission {
 	case models.ApiPermReplace:
-		if !apiKeyOwner.HasPermissionReplace() {
+		if !apiKeyOwner.HasPermissionReplace() || !user.HasPermissionReplace() {
 			sendError(w, http.StatusUnauthorized, errorcodes.NoPermission, "Insufficient user permission for owner to set this API permission")
 			return
 		}
 	case models.ApiPermManageUsers:
-		if !apiKeyOwner.HasPermissionManageUsers() {
+		if !apiKeyOwner.HasPermissionManageUsers() || !user.HasPermissionManageUsers() {
 			sendError(w, http.StatusUnauthorized, errorcodes.NoPermission, "Insufficient user permission for owner to set this API permission")
 			return
 		}
 	case models.ApiPermManageLogs:
-		if !apiKeyOwner.HasPermissionManageLogs() {
+		if !apiKeyOwner.HasPermissionManageLogs() || !user.HasPermissionManageLogs() {
 			sendError(w, http.StatusUnauthorized, errorcodes.NoPermission, "Insufficient user permission for owner to set this API permission")
 			return
 		}
 	case models.ApiPermManageFileRequests:
-		if !apiKeyOwner.HasPermissionCreateFileRequests() {
+		if !apiKeyOwner.HasPermissionCreateFileRequests() || !user.HasPermissionCreateFileRequests() {
 			sendError(w, http.StatusUnauthorized, errorcodes.NoPermission, "Insufficient user permission for owner to set this API permission")
 			return
 		}
@@ -933,6 +933,10 @@ func apiModifyUser(w http.ResponseWriter, r requestParser, user models.User, _ m
 		sendError(w, http.StatusBadRequest, errorcodes.NoPermission, "Cannot grant rights the user does not have")
 		return
 	}
+	if !request.GrantPermission && !user.HasPermission(request.Permission) {
+		sendError(w, http.StatusBadRequest, errorcodes.NoPermission, "Cannot revoke rights the user does not have")
+		return
+	}
 	if request.GrantPermission && request.Permission == models.UserPermManageUsers && userEdit.UserLevel == models.UserLevelUser {
 		sendError(w, http.StatusBadRequest, errorcodes.ResourceCanNotBeEdited, "Cannot grant manage user permission to non-admin user")
 		return
@@ -948,7 +952,7 @@ func apiModifyUser(w http.ResponseWriter, r requestParser, user models.User, _ m
 	if userEdit.HasPermission(request.Permission) {
 		userEdit.RemovePermission(request.Permission)
 		database.SaveUser(userEdit, false)
-		updateApiKeyPermsOnUserPermChange(userEdit.Id, request.Permission)
+		updateApiKeyPermsOnUserPermChange(userEdit, request.Permission)
 	}
 }
 
@@ -981,13 +985,17 @@ func apiChangeUserRank(w http.ResponseWriter, r requestParser, user models.User,
 	userEdit.UserLevel = request.NewRank
 	switch request.NewRank {
 	case models.UserLevelAdmin:
-		userEdit.Permissions = user.Permissions
+		// Adds every permission the editing user has while keeping existing permissions
+		userEdit.Permissions |= user.Permissions
 	case models.UserLevelUser:
-		userEdit.Permissions = models.UserPermissionNone
-		updateApiKeyPermsOnUserPermChange(userEdit.Id, models.UserPermReplaceUploads)
-		updateApiKeyPermsOnUserPermChange(userEdit.Id, models.UserPermManageUsers)
-		updateApiKeyPermsOnUserPermChange(userEdit.Id, models.UserPermManageLogs)
-		updateApiKeyPermsOnUserPermChange(userEdit.Id, models.UserPermGuestUploads)
+		// Revokes all permissions that the editing user has as well and always remove ManageUsers permission
+		userEdit.Permissions &^= user.Permissions
+		userEdit.RemovePermission(models.UserPermManageUsers)
+
+		updateApiKeyPermsOnUserPermChange(userEdit, models.UserPermReplaceUploads)
+		updateApiKeyPermsOnUserPermChange(userEdit, models.UserPermManageUsers)
+		updateApiKeyPermsOnUserPermChange(userEdit, models.UserPermManageLogs)
+		updateApiKeyPermsOnUserPermChange(userEdit, models.UserPermGuestUploads)
 	default:
 		sendError(w, http.StatusBadRequest, errorcodes.InvalidUserInput, "invalid rank sent")
 		return
@@ -996,7 +1004,7 @@ func apiChangeUserRank(w http.ResponseWriter, r requestParser, user models.User,
 	database.SaveUser(userEdit, false)
 }
 
-func updateApiKeyPermsOnUserPermChange(userId int, userPerm models.UserPermission) {
+func updateApiKeyPermsOnUserPermChange(user models.User, userPerm models.UserPermission) {
 	var affectedPermission models.ApiPermission
 	switch userPerm {
 	case models.UserPermManageUsers:
@@ -1010,8 +1018,11 @@ func updateApiKeyPermsOnUserPermChange(userId int, userPerm models.UserPermissio
 	default:
 		return
 	}
+	if user.HasPermission(userPerm) {
+		return
+	}
 	for _, apiKey := range database.GetAllApiKeys() {
-		if apiKey.UserId != userId {
+		if apiKey.UserId != user.Id {
 			continue
 		}
 		if apiKey.HasPermission(affectedPermission) {

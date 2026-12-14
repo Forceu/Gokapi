@@ -428,6 +428,71 @@ func TestUserChangeRank(t *testing.T) {
 	apiChangeUserRank(w, &paramAuthCreate{}, models.User{Id: 7}, apiKey)
 }
 
+func TestUserChangeRankPermissions(t *testing.T) {
+	const apiUrl = "/user/changeRank"
+	apiKey := testAuthorisation(t, apiUrl, models.ApiPermManageUsers)
+
+	originalEditor, ok := database.GetUser(idUser)
+	test.IsEqualBool(t, ok, true)
+	defer database.SaveUser(originalEditor, false)
+
+	// The editing user is an admin, but only has some of the permissions
+	editor := originalEditor
+	editor.UserLevel = models.UserLevelAdmin
+	editor.Permissions = models.UserPermReplaceUploads | models.UserPermListOtherUploads | models.UserPermManageLogs
+	database.SaveUser(editor, false)
+
+	database.SaveUser(models.User{
+		Name:        "ToChangeRank",
+		UserLevel:   models.UserLevelUser,
+		Permissions: models.UserPermEditOtherUploads,
+	}, true)
+	target, ok := database.GetUserByName("ToChangeRank")
+	test.IsEqualBool(t, ok, true)
+	defer database.DeleteUser(target.Id)
+
+	changeRank := func(newRank string) {
+		t.Helper()
+		w, r := getRecorder(apiUrl, apiKey.Id, []test.Header{
+			{Name: "userid", Value: strconv.Itoa(target.Id)},
+			{Name: "newRank", Value: newRank},
+		})
+		Process(w, r)
+		test.IsEqualInt(t, w.Code, 200)
+		target, ok = database.GetUser(target.Id)
+		test.IsEqualBool(t, ok, true)
+	}
+
+	// Promoting only grants the editor's permissions and keeps existing ones
+	changeRank("ADMIN")
+	test.IsEqual(t, target.UserLevel, models.UserLevelAdmin)
+	test.IsEqual(t, target.Permissions, editor.Permissions|models.UserPermEditOtherUploads)
+
+	// Give the target permissions that the editor does not have
+	target.GrantPermission(models.UserPermDeleteOtherUploads | models.UserPermGuestUploads | models.UserPermManageUsers)
+	database.SaveUser(target, false)
+
+	targetKey := generateNewKey(false, target.Id, "", "")
+	defer database.DeleteApiKey(targetKey.Id)
+	for _, permission := range []models.ApiPermission{models.ApiPermReplace, models.ApiPermManageLogs,
+		models.ApiPermManageFileRequests, models.ApiPermManageUsers} {
+		setPermissionApikey(t, targetKey.Id, permission)
+	}
+
+	// Demoting only revokes the editor's permissions, except ManageUsers, which is always revoked
+	changeRank("USER")
+	test.IsEqual(t, target.UserLevel, models.UserLevelUser)
+	test.IsEqual(t, target.Permissions, models.UserPermEditOtherUploads|models.UserPermDeleteOtherUploads|models.UserPermGuestUploads)
+
+	// API permissions are only removed if the target lost the related user permission
+	targetKey, ok = database.GetApiKey(targetKey.Id)
+	test.IsEqualBool(t, ok, true)
+	test.IsEqualBool(t, targetKey.HasPermission(models.ApiPermReplace), false)
+	test.IsEqualBool(t, targetKey.HasPermission(models.ApiPermManageLogs), false)
+	test.IsEqualBool(t, targetKey.HasPermission(models.ApiPermManageUsers), false)
+	test.IsEqualBool(t, targetKey.HasPermission(models.ApiPermManageFileRequests), true)
+}
+
 func TestUserDelete(t *testing.T) {
 	const apiUrl = "/user/delete"
 	apiKey := testAuthorisation(t, apiUrl, models.ApiPermManageUsers)
@@ -528,7 +593,6 @@ func TestUserModify(t *testing.T) {
 	const headerUserId = "userid"
 	const headerPermission = "userpermission"
 	const headerModifier = "permissionModifier"
-	const idNewKey = "idNewKey"
 
 	apiKey := testAuthorisation(t, apiUrl, models.ApiPermManageUsers)
 	testInvalidUserId(t, apiUrl, apiKey.Id, []test.Header{{Name: headerPermission, Value: "PERM_REPLACE"}, {Name: headerModifier, Value: "GRANT"}})
@@ -570,7 +634,68 @@ func TestUserModify(t *testing.T) {
 	retrievedUser, ok := database.GetUserByName("ToModify")
 	test.IsEqualBool(t, ok, true)
 	test.IsEqualBool(t, retrievedUser.Id != idUser, true)
+
+	editor, ok := database.GetUser(idUser)
 	test.IsEqualBool(t, ok, true)
+	defer database.SaveUser(editor, false)
+	defer database.DeleteUser(retrievedUser.Id)
+
+	getTarget := func() models.User {
+		target, ok := database.GetUser(retrievedUser.Id)
+		test.IsEqualBool(t, ok, true)
+		return target
+	}
+
+	for permission, name := range getUserPermMap(t) {
+		// The editing user cannot grant a permission that they do not have
+		removeUserPermission(t, idUser, permission)
+		w, r := getRecorder(apiUrl, apiKey.Id, []test.Header{
+			{Name: headerUserId, Value: strconv.Itoa(retrievedUser.Id)},
+			{Name: headerPermission, Value: name},
+			{Name: headerModifier, Value: "GRANT"},
+		})
+		Process(w, r)
+		test.IsEqualInt(t, w.Code, 400)
+		test.ResponseBodyIs(t, w, `{"Result":"error","ErrorMessage":"Cannot grant rights the user does not have","ErrorCode":6}`)
+		test.IsEqual(t, getTarget().Permissions, models.UserPermissionNone)
+
+		grantUserPermission(t, idUser, permission)
+		// Granting twice must have the same result as granting once
+		testUserModifyCall(t, apiKey.Id, retrievedUser.Id, name, true)
+		testUserModifyCall(t, apiKey.Id, retrievedUser.Id, name, true)
+		test.IsEqual(t, getTarget().Permissions, permission)
+
+		testUserModifyCall(t, apiKey.Id, retrievedUser.Id, name, false)
+		testUserModifyCall(t, apiKey.Id, retrievedUser.Id, name, false)
+		test.IsEqual(t, getTarget().Permissions, models.UserPermissionNone)
+	}
+
+	// Revoking a permission also removes the related API permission from the target's keys
+	targetKey := generateNewKey(false, retrievedUser.Id, "", "")
+	testUserModifyCall(t, apiKey.Id, retrievedUser.Id, "PERM_REPLACE", true)
+	setPermissionApikey(t, targetKey.Id, models.ApiPermReplace)
+	testUserModifyCall(t, apiKey.Id, retrievedUser.Id, "PERM_REPLACE", false)
+	targetKey, ok = database.GetApiKey(targetKey.Id)
+	test.IsEqualBool(t, ok, true)
+	test.IsEqualBool(t, targetKey.HasPermission(models.ApiPermReplace), false)
+	database.DeleteApiKey(targetKey.Id)
+
+	// PERM_USERS cannot be granted to a user with the rank "user"
+	target := getTarget()
+	target.UserLevel = models.UserLevelUser
+	database.SaveUser(target, false)
+	w, r := getRecorder(apiUrl, apiKey.Id, []test.Header{
+		{Name: headerUserId, Value: strconv.Itoa(retrievedUser.Id)},
+		{Name: headerPermission, Value: "PERM_USERS"},
+		{Name: headerModifier, Value: "GRANT"},
+	})
+	Process(w, r)
+	test.IsEqualInt(t, w.Code, 400)
+	test.ResponseBodyIs(t, w, `{"Result":"error","ErrorMessage":"Cannot grant manage user permission to non-admin user","ErrorCode":19}`)
+	test.IsEqual(t, getTarget().Permissions, models.UserPermissionNone)
+
+	defer test.ExpectPanic(t)
+	apiModifyUser(w, &paramAuthCreate{}, models.User{Id: 7}, apiKey)
 }
 
 func TestUserPasswordReset(t *testing.T) {
@@ -580,11 +705,42 @@ func TestUserPasswordReset(t *testing.T) {
 
 	apiKey := testAuthorisation(t, apiUrl, models.ApiPermManageUsers)
 	testInvalidUserId(t, apiUrl, apiKey.Id, []test.Header{})
+	originalEditor, ok := database.GetUser(idUser)
+	test.IsEqualBool(t, ok, true)
+	defer database.SaveUser(originalEditor, false)
+
 	user, ok := database.GetUser(idAdmin)
 	test.IsEqualBool(t, ok, true)
 	test.IsEqualBool(t, user.ResetPassword, false)
 	user.Password = "1234"
+	user.Permissions = models.UserPermissionAll
 	database.SaveUser(user, false)
+
+	// Resetting is rejected if the target has any permission that the editor does not have
+	editor := originalEditor
+	for _, permissions := range []models.UserPermission{models.UserPermissionNone,
+		models.UserPermissionAll &^ models.UserPermGuestUploads} {
+		editor.Permissions = permissions
+		database.SaveUser(editor, false)
+		for _, newPassword := range []string{"false", "true"} {
+			w, r := getRecorder(apiUrl, apiKey.Id, []test.Header{
+				{Name: headerUserId, Value: strconv.Itoa(idAdmin)},
+				{Name: headerSetNewPw, Value: newPassword},
+			})
+			Process(w, r)
+			test.IsEqualInt(t, w.Code, 400)
+			test.ResponseBodyIs(t, w, `{"Result":"error","ErrorMessage":"Cannot reset password of user with more permissions","ErrorCode":19}`)
+			user, ok = database.GetUser(idAdmin)
+			test.IsEqualBool(t, ok, true)
+			test.IsEqualBool(t, user.ResetPassword, false)
+			test.IsEqualString(t, user.Password, "1234")
+		}
+	}
+
+	// With equal permissions the password can be reset
+	editor.Permissions = models.UserPermissionAll
+	database.SaveUser(editor, false)
+
 	w, r := getRecorder(apiUrl, apiKey.Id, []test.Header{{
 		Name:  headerUserId,
 		Value: strconv.Itoa(idAdmin),
@@ -829,6 +985,7 @@ func getUserPermMap(t *testing.T) map[models.UserPermission]string {
 	result[models.UserPermManageLogs] = "PERM_LOGS"
 	result[models.UserPermManageApiKeys] = "PERM_API"
 	result[models.UserPermManageUsers] = "PERM_USERS"
+	result[models.UserPermGuestUploads] = "PERM_GUEST_UPLOAD"
 
 	sum := 0
 	for perm := range result {
