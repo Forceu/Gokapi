@@ -254,17 +254,34 @@ function setModalValues(id, name, maxFiles, maxSize, expiry, notes) {
         document.getElementById("mc_maxsize").checked = true;
     }
 
+    const defaultDate = Math.floor(new Date(Date.now() + (14 * 24 * 60 * 60 * 1000)).getTime() / 1000);
+    let maxExpiryTimestamp = 0;
+    let checkboxExpiry = document.getElementById("mc_expiry");
+    if (maxExpirySeconds > 0) {
+        // The server limits the lifetime of files: requests cannot accept uploads without a time limit
+        maxExpiryTimestamp = Math.floor(Date.now() / 1000) + maxExpirySeconds;
+        if (expiry === null || expiry == 0) {
+            expiry = Math.min(defaultDate, maxExpiryTimestamp);
+        } else if (expiry > maxExpiryTimestamp) {
+            expiry = maxExpiryTimestamp;
+        }
+        checkboxExpiry.disabled = true;
+        checkboxExpiry.title = "The server limits the lifetime of files";
+    } else {
+        checkboxExpiry.disabled = false;
+        checkboxExpiry.title = "Expiry";
+    }
+
     if (expiry === null || expiry == 0) {
-        const defaultDate = Math.floor(new Date(Date.now() + (14 * 24 * 60 * 60 * 1000)).getTime() / 1000);
         document.getElementById("mi_expiry").disabled = true;
-        document.getElementById("mc_expiry").checked = false;
+        checkboxExpiry.checked = false;
         document.getElementById("mi_expiry").value = defaultDate;
         createCalendar("mi_expiry", defaultDate);
     } else {
         document.getElementById("mi_expiry").value = expiry;
         document.getElementById("mi_expiry").disabled = false;
-        document.getElementById("mc_expiry").checked = true;
-        createCalendar("mi_expiry", expiry);
+        checkboxExpiry.checked = true;
+        createCalendar("mi_expiry", expiry, maxExpiryTimestamp);
     }
     document.getElementById("mNotes").value = notes;
 }
