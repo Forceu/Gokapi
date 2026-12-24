@@ -515,6 +515,78 @@ func TestDownloadCorrectPassword(t *testing.T) {
 	})
 }
 
+// Both share URL formats need to contain the same file-specific og:url tag, which must
+// not expose anything except the configured server URL and the file ID
+func TestOpenGraphUrl(t *testing.T) {
+	const passwordHash = "7b30508aa9b233ab4b8a11b2af5816bdb58ca3e7"
+	files := []models.File{
+		{Id: "ogUrlTestPlainFile01", Name: "example.jpg"},
+		{Id: "ogUrlTestPlainFile02", Name: "example.jpg"},
+		{Id: "ogUrlTestPassword001", Name: "example.jpg", PasswordHash: passwordHash},
+		{Id: "ogUrlTestEndToEnd001", Name: "Encrypted File", Encryption: models.EncryptionInfo{
+			IsEncrypted:         true,
+			IsEndToEndEncrypted: true,
+		}},
+	}
+	for _, file := range files {
+		file.SHA1 = "e017693e4a04a59d0b0f400fe98177fe7ee13cf7"
+		file.UnlimitedDownloads = true
+		file.UnlimitedTime = true
+		database.SaveMetaData(file)
+		defer database.DeleteMetaData(file.Id)
+	}
+
+	originalServerUrl := configuration.Get().ServerUrl
+	defer func() { configuration.Get().ServerUrl = originalServerUrl }()
+
+	for _, serverUrl := range []string{
+		originalServerUrl,
+		"https://share.example.com/",
+		"https://example.com/sub/path/",
+	} {
+		configuration.Get().ServerUrl = serverUrl
+		for _, file := range files {
+			ogUrl := "<meta property=\"og:url\" content=\"" + serverUrl + "d?id=" + file.Id + "\"/>"
+			excluded := []string{"unrelatedValue", passwordHash}
+
+			test.HttpPageResult(t, test.HttpTestConfig{
+				Url:             "http://localhost:53843/d?id=" + file.Id + "&other=unrelatedValue",
+				IsHtml:          true,
+				RequiredContent: []string{ogUrl},
+				ExcludedContent: excluded,
+			})
+			test.HttpPageResult(t, test.HttpTestConfig{
+				Url:    "http://localhost:53843/d/" + file.Id + "/example.jpg?other=unrelatedValue",
+				IsHtml: true,
+				RequiredContent: []string{
+					ogUrl,
+					"window.location.replace(\"./../../d?id=" + file.Id + "#\"+hash);",
+				},
+				ExcludedContent: excluded,
+			})
+			if file.PasswordHash != "" {
+				test.HttpPageResult(t, test.HttpTestConfig{
+					Url:             "http://localhost:53843/d?id=" + file.Id,
+					IsHtml:          true,
+					Method:          "POST",
+					PostValues:      []test.PostBody{{"password", "submittedPassword"}},
+					RequiredContent: []string{ogUrl, "Incorrect password!"},
+					ExcludedContent: append(excluded, "submittedPassword"),
+				})
+			}
+		}
+	}
+
+	// Pages that are not related to a file do not have an og:url tag
+	for _, page := range []string{"index", "login", "error", "forgotpw"} {
+		test.HttpPageResult(t, test.HttpTestConfig{
+			Url:             "http://localhost:53843/" + page,
+			IsHtml:          true,
+			ExcludedContent: []string{"og:url"},
+		})
+	}
+}
+
 func TestPostUploadNoAuth(t *testing.T) {
 	t.Parallel()
 	test.HttpPostUploadRequest(t, test.HttpTestConfig{
