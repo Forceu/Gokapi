@@ -332,7 +332,10 @@ function insertOrReplaceFileRequest(jsonResult) {
     let row = document.getElementById(`row-${jsonResult.id}`);
 
     if (row) {
-        const user = document.getElementById(`cell-username-${jsonResult.id}`).innerText;
+        // The username cell is only rendered for users who may list other
+        // uploads; for everyone else this is their own request.
+        const userCell = document.getElementById(`cell-username-${jsonResult.id}`);
+        const user = userCell ? userCell.innerText : userName;
         row.replaceWith(createFileRequestRow(jsonResult, user));
     } else {
         let tr = createFileRequestRow(jsonResult, userName);
